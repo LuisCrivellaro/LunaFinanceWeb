@@ -82,11 +82,16 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   fechados. `SETUP.md` reescrito em Fase 1 (local, `http://localhost:3000`) e Fase 2 (Railway).
 
 ## Pendente (próximas etapas, nesta ordem)
-1. Abrir PR de `feat/openbot-whatsapp` (base: `feat/cartoes-da-familia`, ou `main` depois do PR #1). **Sem merge na main.**
-2. Teste ponta a ponta real com o OpenBot + WhatsApp (seguir `integrations/openbot/TEST_CASES.md`) — exige a
-   instalação do OpenBot e um número; não é possível no container.
-3. (Opcional) MCP: a doc do OpenBot não descreve config de MCP externo; integração oficial segue HTTP+OpenAPI.
-4. (Opcional) Versão simplificada da logo para tamanhos ≤ 32 px (favicon); logo no cabeçalho do PDF de relatórios.
+Decisão do usuário (28/11/2026): **só teste local por enquanto; Fase 2 (Railway, dados reais) fica para depois.**
+O PR #2 (`feat/openbot-whatsapp` → `main`) já foi mergeado em 28/11 às 14:35, com o commit WIP do Telegram;
+os commits seguintes (539a8f2, 0d7bf3b, 0fb17a3, 5ceda48) ainda não estão na `main`.
+1. Usuário: OpenBot configurado (agente Luna, orquestrador com a regra do remetente e da resposta sem reescrever).
+   Falta rodar os cenários 📱 de `TEST_CASES.md` pelo WhatsApp e trazer os resultados.
+2. `iniciar-luna.cmd` / `demo:local` apaga `.data` a cada início: credencial, vínculo e PIN somem e a chave no
+   OpenBot deixa de valer. Considerar um modo que mantém o banco.
+3. Registrar os resultados em `TEST_CASES.md` e corrigir o que falhar.
+4. Novo PR com os commits acima para a `main` — **só quando o usuário pedir**.
+5. (Opcional) Avisos pelo WhatsApp (rotina no OpenBot); logo ≤ 32 px e no PDF de relatórios; Fase 2.
 
 ## Problemas conhecidos
 - Vitest em paralelo no Windows às vezes derruba workers (0xC0000409, PGlite). Em série passa.
