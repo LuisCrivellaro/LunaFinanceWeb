@@ -24,7 +24,15 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const msg = data?.error?.message ?? "Algo deu errado. Tente novamente.";
+    // sem corpo JSON e erro 5xx = a API nem respondeu (ex.: proxy do Vite sem a API ligada)
+    const unreachable = !data && res.status >= 500;
+    const msg =
+      data?.error?.message ??
+      (unreachable
+        ? import.meta.env.DEV
+          ? "Não foi possível falar com o servidor: a API (porta 3000) não está ligada. Rode npm run demo:local."
+          : "Não foi possível falar com o servidor. Tente novamente em instantes."
+        : "Algo deu errado. Tente novamente.");
     throw new ApiError(res.status, msg, data?.error?.details?.field);
   }
   return data as T;

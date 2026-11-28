@@ -15,6 +15,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: { "/api": "http://localhost:3000", "/telegram": "http://localhost:3000" },
+    // 127.0.0.1 (e não localhost): no Windows "localhost" pode resolver para IPv6 e o proxy falhar
+    proxy: { "/api": "http://127.0.0.1:3000", "/telegram": "http://127.0.0.1:3000" },
   },
 });

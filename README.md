@@ -25,6 +25,16 @@ Valores monetários são guardados em **centavos inteiros** (sem float). Datas d
 
 ## Rodando localmente
 
+**Jeito rápido (demonstração):** pré-requisito: [Node.js](https://nodejs.org) 20.11+ (LTS).
+- **Windows:** dois cliques em `iniciar-luna.cmd`, na pasta do projeto.
+- **Qualquer sistema:** `npm run demo:local`.
+
+Ele instala as dependências se faltarem, recria a família de demonstração, sobe API + site e abre
+http://localhost:5173 sozinho. Login: `lipe@demo` / `teste123`. Para parar: Ctrl+C. Se algo falhar, a linha que
+começa com **✗** diz o motivo (porta ocupada, Node antigo, API que não subiu).
+
+**Passo a passo (desenvolvimento):**
+
 ```bash
 npm install
 cp .env.example .env          # pode deixar DATABASE_URL vazio: usa PGlite em .data/

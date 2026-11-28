@@ -67,6 +67,8 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
 
 ## Próxima ação exata
 Abrir o PR de `feat/openbot-whatsapp` (item 1) e, com o OpenBot instalado, rodar os cenários de
-`integrations/openbot/TEST_CASES.md`. Para ver o app no computador do usuário (Windows/cmd): feche terminais antigos
-do Luna, `git pull origin feat/openbot-whatsapp`, `npm install`, `npm run demo:local` → http://localhost:5173
-(`lipe@demo` / `teste123`). "Algo deu errado" no login = API (porta 3000) fora do ar, não senha errada.
+`integrations/openbot/TEST_CASES.md`. Para ver o app no computador do usuário (Windows): feche terminais antigos
+do Luna, `git pull origin feat/openbot-whatsapp` e dê dois cliques em `iniciar-luna.cmd` (ou `npm run demo:local`):
+instala dependências se faltarem, força PORT=3000/NODE_ENV=development/PGlite, espera a API e abre
+http://localhost:5173 (`lipe@demo` / `teste123`). Com a API fora do ar, o login agora diz "Não foi possível falar
+com o servidor" (antes: "Algo deu errado"). Proxy do Vite aponta para 127.0.0.1 (localhost→IPv6 no Windows).
