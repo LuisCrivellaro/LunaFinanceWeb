@@ -74,8 +74,9 @@ O OpenBot e o Luna rodam no mesmo computador, então a URL é `http://localhost:
 3. Crie um agente **Luna**, título "Finanças da família (Luna Finance)", com
    `AGENT_INSTRUCTIONS.md` (ou `AGENT_INSTRUCTIONS_SHORT.md`) como instruções e `TOOLS.md` +
    `openapi.json` na pasta do agente.
-4. Ensine o orquestrador a repassar o remetente: no chat do app, peça ao **WhatsApp Orchestrator** para
-   acrescentar à própria descrição (ou edite a descrição dele nas configurações do agente):
+4. Ensine o orquestrador a repassar o remetente: nas configurações do **WhatsApp Orchestrator** →
+   **Instructions** → **Edit** (arquivo `AGENTS.md` da pasta dele, até 32 mil caracteres), acrescente o
+   texto abaixo e salve. Não use a descrição: ela já tem 1.963 dos 2.000 caracteres permitidos.
    > Mensagens sobre dinheiro, gastos, contas, cartões, fatura, orçamento, metas ou o Luna vão para o
    > agente Luna. A tarefa começa sempre com a linha `Remetente WhatsApp: <número>` copiada do campo
    > Author da mensagem (só dígitos), seguida do texto original da pessoa e do id da mensagem. Nunca use
