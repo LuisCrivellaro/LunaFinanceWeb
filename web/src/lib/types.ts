@@ -12,8 +12,8 @@ export interface Me {
   notifyWeekly: boolean;
   notifyGoals: boolean;
   notifyAnomaly: boolean;
-  telegramUsername: string | null;
-  telegramLinkedAt: string | null;
+  /** Final (4 dígitos) do cartão de crédito; null = não cadastrado. */
+  cardLast4: string | null;
   capabilities: { manageMembers: boolean };
 }
 
@@ -21,7 +21,6 @@ export interface Member {
   id: number;
   name: string;
   color: string;
-  telegramLinked: boolean;
 }
 
 export interface Category {

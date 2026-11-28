@@ -1,6 +1,11 @@
 import type { Queryable } from "../db/index.js";
 
-export type Source = "web" | "telegram" | "system" | "cli";
+export type Source = "web" | "whatsapp" | "system" | "cli";
+
+/** Origem gravada em lançamentos/transferências (canais de mensagem viram a própria origem). */
+export function recordSource(source: Source): "web" | "whatsapp" {
+  return source === "whatsapp" ? source : "web";
+}
 
 export interface AuditEntry {
   userId: number | null;

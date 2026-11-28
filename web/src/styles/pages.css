@@ -477,6 +477,20 @@ a.result-pill:hover {
   justify-content: flex-end;
   gap: 6px;
 }
+.integration-status {
+  gap: 6px;
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.list-item.budget-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.ob-member .sub .chip {
+  font-size: 11px;
+}
 @media (max-width: 1080px) {
   .settings {
     grid-template-columns: minmax(0, 1fr);
@@ -533,6 +547,9 @@ a.result-pill:hover {
     grid-column: 1 / -1;
     justify-content: flex-start;
   }
+  .list-item.ob-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ------------------------------- relatórios ------------------------------- */
@@ -571,10 +588,10 @@ a.result-pill:hover {
 .auth-moon {
   position: absolute;
   z-index: -1;
-  width: min(620px, 92%);
-  right: -12%;
+  width: min(560px, 88%);
+  left: 50%;
   top: 50%;
-  transform: translateY(-55%);
+  transform: translate(-50%, -52%);
 }
 .auth-copy {
   display: grid;

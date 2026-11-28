@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import type { AppContext } from "../context.js";
-import { clientIp, h, idParam, rateLimit, requireUser } from "../http.js";
+import { clientIp, h, idParam, rateLimit, requireUser, sessionLifetimeDays, setSessionCookie as writeSessionCookie } from "../http.js";
 import { currentMonth, isIsoDate, monthRange, today } from "../lib/clock.js";
 import { badRequest } from "../lib/errors.js";
 import { parseViewRequest } from "../services/access.js";
@@ -17,21 +17,22 @@ import {
 import {
   createTransaction, deleteTransaction, listBills, listRecurrences, listTransactions, markPaid, updateRecurrence, updateTransaction,
 } from "../services/transactions.js";
-import { createLinkCode, unlinkTelegram } from "../telegram/linking.js";
 import { createTransfer, deleteTransfer, listTransfers } from "../services/transfers.js";
+import { wallet } from "../services/wallet.js";
+import { archiveBudget, budgetStatus, createBudget } from "../services/budgets.js";
+import { getCardSettings, invoiceSummary, limitStatus, listCards, updateCardSettings } from "../services/cards.js";
+import { assertCanManageFamily } from "../services/access.js";
+import {
+  adminLink, createCredential, createLinkCode as createWhatsAppLinkCode, getSettings as getIntegrationSettings, listCredentials, myWhatsApp, resetPin, revokeCredential,
+  revokeSessions, setPin, unlink as unlinkWhatsApp, updateSettings as updateIntegrationSettings,
+} from "../integrations/openbot/identity.js";
+import { integrationOverview, selfTest } from "../integrations/openbot/overview.js";
 
 export function apiRouter(ctx: AppContext) {
   const r = Router();
   const { db, config } = ctx;
 
-  const setSessionCookie = (res: Response, token: string, expires: Date) =>
-    res.cookie(SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: config.cookieSecure,
-      sameSite: "lax",
-      expires,
-      path: "/",
-    });
+  const setSessionCookie = (res: Response, token: string, expires: Date) => writeSessionCookie(res, config, token, expires);
 
   // ---------------- Autenticação (público) ----------------
   const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: config.loginRateMax });
@@ -39,7 +40,7 @@ export function apiRouter(ctx: AppContext) {
   r.post("/auth/login", loginLimiter, h(async (req, res) => {
     const { email, password } = req.body ?? {};
     if (typeof email !== "string" || typeof password !== "string") throw badRequest("Informe e-mail e senha.");
-    const out = await login(db, email, password, { ip: clientIp(req), userAgent: req.get("user-agent") }, config.sessionDays);
+    const out = await login(db, email, password, { ip: clientIp(req), userAgent: req.get("user-agent") }, sessionLifetimeDays(config));
     setSessionCookie(res, out.token, out.expiresAt);
     return { ok: true };
   }));
@@ -53,7 +54,7 @@ export function apiRouter(ctx: AppContext) {
   r.post("/auth/access-link/inspect", loginLimiter, h(async (req) => inspectAccessLink(db, String(req.body?.token ?? ""))));
 
   r.post("/auth/access-link/consume", loginLimiter, h(async (req, res) => {
-    const out = await consumeAccessLink(db, String(req.body?.token ?? ""), req.body?.password, { ip: clientIp(req), userAgent: req.get("user-agent") }, config.sessionDays);
+    const out = await consumeAccessLink(db, String(req.body?.token ?? ""), req.body?.password, { ip: clientIp(req), userAgent: req.get("user-agent") }, sessionLifetimeDays(config));
     setSessionCookie(res, out.token, out.expiresAt);
     return { ok: true };
   }));
@@ -146,6 +147,7 @@ export function apiRouter(ctx: AppContext) {
 
   // ---------------- Painel e relatórios ----------------
   r.get("/dashboard", h(async (req) => dashboard(db, req.user!, parseViewRequest(req.query.view), req.query.month as string | undefined)));
+  r.get("/wallet", h(async (req) => wallet(db, req.user!, req.query.month as string | undefined)));
   r.get("/reports", h(async (req) =>
     report(db, req.user!, parseViewRequest(req.query.view), {
       year: req.query.year as string | undefined,
@@ -162,14 +164,73 @@ export function apiRouter(ctx: AppContext) {
     res.send(csv);
   }));
 
-  // ---------------- Telegram (vinculação) ----------------
-  r.post("/telegram/link-code", rateLimit({ windowMs: 10 * 60000, max: 10, key: (req) => `lc:${req.user?.id}` }), h(async (req) =>
-    createLinkCode(db, req.user!, config.telegram.botUsername)));
-  r.delete("/telegram/link", h(async (req) => {
-    await unlinkTelegram(db, req.user!.id, "web");
+  // ---------------- Cartões e fatura da família ----------------
+  r.get("/cards", h(async (req) => ({
+    settings: await getCardSettings(db),
+    ...(await listCards(db, req.user!)),
+    invoice: await invoiceSummary(db, req.user!, req.query.month as string | undefined),
+    limit: await limitStatus(db, req.user!),
+  })));
+  r.patch("/cards/settings", h(async (req) => updateCardSettings(db, req.user!, req.body ?? {})));
+
+  // ---------------- Orçamentos ----------------
+  r.get("/budgets", h(async (req) => budgetStatus(db, req.user!, req.query.month as string | undefined)));
+  r.post("/budgets", h(async (req) => createBudget(db, req.user!, req.body)));
+  r.delete("/budgets/:id", h(async (req) => {
+    await archiveBudget(db, req.user!, idParam(req));
     return { ok: true };
   }));
-  r.get("/telegram/status", h(async () => ({ configured: config.telegram.enabled, botUsername: config.telegram.botUsername || null })));
+
+  // ---------------- Sincronização: marcador de mudanças ----------------
+  // O site consulta a cada poucos segundos; quando muda (ex.: lançamento pelo
+  // WhatsApp), invalida as consultas do TanStack Query. Não traz dados.
+  r.get("/sync", h(async () => {
+    const { rows } = await db.query<{ v: string | null }>("SELECT max(id)::text AS v FROM audit_log");
+    return { marker: rows[0].v ?? "0" };
+  }));
+
+  // ---------------- WhatsApp da própria pessoa ----------------
+  r.get("/me/whatsapp", h(async (req) => ({ ...(await myWhatsApp(db, req.user!)), integrationEnabled: (await getIntegrationSettings(db)).enabled })));
+  r.post("/me/whatsapp/link-code", rateLimit({ windowMs: 10 * 60000, max: 10, key: (req) => `wlc:${req.user?.id}` }), h(async (req) => createWhatsAppLinkCode(db, req.user!, req.body?.phone)));
+  r.put("/me/whatsapp/pin", rateLimit({ windowMs: 10 * 60000, max: 10, key: (req) => `wpin:${req.user?.id}` }), h(async (req) => {
+    await setPin(db, req.user!, req.body?.pin, req.body?.password);
+    return { ok: true };
+  }));
+  r.delete("/me/whatsapp", h(async (req) => {
+    await unlinkWhatsApp(db, req.user!, req.user!.id);
+    return { ok: true };
+  }));
+  r.delete("/me/whatsapp/sessions", h(async (req) => ({ revoked: await revokeSessions(db, req.user!, req.user!.id) })));
+
+  // ---------------- Integração OpenBot (quem gerencia a família) ----------------
+  r.get("/integrations/openbot", h(async (req) => {
+    assertCanManageFamily(req.user!);
+    return integrationOverview(db);
+  }));
+  r.patch("/integrations/openbot/settings", h(async (req) => updateIntegrationSettings(db, req.user!, req.body ?? {})));
+  r.post("/integrations/openbot/credentials", h(async (req) => createCredential(db, req.user!, req.body ?? {})));
+  r.get("/integrations/openbot/credentials", h(async (req) => {
+    assertCanManageFamily(req.user!);
+    return listCredentials(db);
+  }));
+  r.delete("/integrations/openbot/credentials/:id", h(async (req) => {
+    await revokeCredential(db, req.user!, idParam(req));
+    return { ok: true };
+  }));
+  r.post("/integrations/openbot/members/:id/link", h(async (req) => adminLink(db, req.user!, idParam(req), req.body?.phone)));
+  r.delete("/integrations/openbot/members/:id/link", h(async (req) => {
+    await unlinkWhatsApp(db, req.user!, idParam(req));
+    return { ok: true };
+  }));
+  r.delete("/integrations/openbot/members/:id/sessions", h(async (req) => ({ revoked: await revokeSessions(db, req.user!, idParam(req)) })));
+  r.delete("/integrations/openbot/members/:id/pin", h(async (req) => {
+    await resetPin(db, req.user!, idParam(req));
+    return { ok: true };
+  }));
+  r.post("/integrations/openbot/test", h(async (req) => {
+    assertCanManageFamily(req.user!);
+    return selfTest(db);
+  }));
 
   r.get("/health/me", h(async () => ({ today: today() })));
   return r;

@@ -1,23 +1,51 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Archive, ArrowLeftRight, Bell, Copy, ExternalLink, KeyRound, Link2, Plus, Send, Tags, Trash2, Unlink, UserRound, Users, Wallet, type LucideIcon,
+  Archive, ArrowLeftRight, Bell, Bot, Copy, CreditCard, KeyRound, MessageCircle, PiggyBank, Plus, Tags, Trash2, UserRound, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { del, get, patch, post } from "../lib/api";
 import { useAccounts, useApp, useCategories, useMe } from "../lib/app";
 import { centsToInput, dateFull, firstName, memberColor, money, parseCents, todayIso } from "../lib/format";
 import type { Me } from "../lib/types";
 import { Avatar, ICON_CHOICES, Icon, Modal, Skeleton, prefersReducedMotion } from "../components/ui";
+import { Section } from "../components/SettingsSection";
+import { BudgetsSection, CardsSettingsSection, OpenBotSection, WhatsAppSection } from "./SettingsIntegrations";
 
-function Section({ id, title, desc, children }: { id: string; title: string; desc?: string; children: React.ReactNode }) {
+/** Campo do final do cartão (4 dígitos). Salva ao confirmar; vazio apaga. */
+function CardLast4Input({ value, onSave, label, compact, disabled }: { value: string | null; onSave(v: string | null): void; label: string; compact?: boolean; disabled?: boolean }) {
+  const [v, setV] = useState(value ?? "");
+  useEffect(() => setV(value ?? ""), [value]);
+  const valid = v === "" || /^\d{4}$/.test(v);
+  const changed = v !== (value ?? "");
+  const submit = () => valid && changed && onSave(v === "" ? null : v);
+  const input = (
+    <input
+      className={`input card-last4-input${compact ? " select-inline" : ""}`}
+      inputMode="numeric"
+      autoComplete="off"
+      maxLength={4}
+      placeholder="0000"
+      aria-label={label}
+      aria-invalid={!valid}
+      value={v}
+      disabled={disabled}
+      onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 4))}
+      onBlur={compact ? submit : undefined}
+      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), submit())}
+    />
+  );
+  if (compact) return <span className="card-last4 compact" title={label}><span aria-hidden>••••</span>{input}</span>;
   return (
-    <section id={id} className="card settings-section" aria-labelledby={`${id}-t`}>
-      <header className="settings-section-head">
-        <h2 id={`${id}-t`}>{title}</h2>
-        {desc && <p>{desc}</p>}
-      </header>
-      <div className="stack">{children}</div>
-    </section>
+    <div className="field">
+      <form className="row wrap" style={{ alignItems: "end" }} onSubmit={(e) => (e.preventDefault(), submit())}>
+        <label className="field" style={{ flex: "1 1 220px" }}>
+          <span>Final do seu cartão de crédito</span>
+          <span className="card-last4"><span aria-hidden>••••</span>{input}</span>
+        </label>
+        <button className="btn" disabled={!valid || !changed || disabled}>Salvar</button>
+      </form>
+      <small className="faint">Só os 4 últimos dígitos, para identificar seu cartão no painel. Deixe vazio para remover.</small>
+    </div>
   );
 }
 
@@ -30,6 +58,7 @@ function ProfileSection({ me }: { me: Me }) {
     onSuccess: (data) => {
       qc.setQueryData(["me"], data);
       qc.invalidateQueries({ queryKey: ["members"] });
+      qc.invalidateQueries({ queryKey: ["wallet"] });
       toast("Perfil atualizado");
     },
     onError: (e) => toast(e.message, "error"),
@@ -58,6 +87,7 @@ function ProfileSection({ me }: { me: Me }) {
         </label>
         <button className="btn" disabled={name === me.name || save.isPending}>Salvar</button>
       </form>
+      <CardLast4Input value={me.cardLast4} label="Final do seu cartão de crédito" disabled={save.isPending} onSave={(cardLast4) => save.mutate({ cardLast4 })} />
       <div className="field">
         <span>Sua cor</span>
         <div className="swatches">
@@ -102,85 +132,6 @@ function SecuritySection() {
   );
 }
 
-function TelegramSection({ me }: { me: Me }) {
-  const { toast } = useApp();
-  const qc = useQueryClient();
-  const status = useQuery({ queryKey: ["telegram-status"], queryFn: () => get<{ configured: boolean; botUsername: string | null }>("/telegram/status") });
-  const [code, setCode] = useState<{ code: string; deepLink: string | null; expiresAt: string } | null>(null);
-  const [left, setLeft] = useState(0);
-  useEffect(() => {
-    if (!code) return;
-    const tick = () => setLeft(Math.max(0, Math.round((Date.parse(code.expiresAt) - Date.now()) / 1000)));
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, [code]);
-  // ao voltar para a aba, verifica se a vinculação foi concluída
-  useEffect(() => {
-    if (!code) return;
-    const t = setInterval(() => qc.invalidateQueries({ queryKey: ["me"] }), 5000);
-    return () => clearInterval(t);
-  }, [code, qc]);
-  useEffect(() => {
-    if (me.telegramLinkedAt && code) {
-      setCode(null);
-      toast("Telegram conectado ✅");
-    }
-  }, [me.telegramLinkedAt, code, toast]);
-  const gen = useMutation({ mutationFn: () => post<{ code: string; deepLink: string | null; expiresAt: string }>("/telegram/link-code"), onSuccess: setCode, onError: (e) => toast(e.message, "error") });
-  const unlink = useMutation({
-    mutationFn: () => del("/telegram/link"),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["me"] });
-      qc.invalidateQueries({ queryKey: ["members"] });
-      toast("Telegram desconectado");
-    },
-  });
-  const bot = status.data?.botUsername;
-  return (
-    <Section id="telegram" title="Telegram" desc="Consulte saldos e registre gastos por mensagem. Cada pessoa conecta o próprio Telegram.">
-      {status.data && !status.data.configured && <div className="alert">O bot ainda não foi configurado no servidor. Veja o guia em docs/TELEGRAM.md.</div>}
-      {me.telegramLinkedAt ? (
-        <div className="row wrap between">
-          <div className="row">
-            <span className="cat-icon" style={{ ["--c" as string]: "#3aa6e0" }}><Send size={18} /></span>
-            <div>
-              <div className="row" style={{ gap: 8, fontWeight: 650 }}><span className="chip ok">Conectado</span>{me.telegramUsername ? `@${me.telegramUsername}` : ""}</div>
-              <div className="faint" style={{ fontSize: 13 }}>desde {new Date(me.telegramLinkedAt).toLocaleDateString("pt-BR")}</div>
-            </div>
-          </div>
-          <div className="row">
-            {bot && <a className="btn btn-sm" href={`https://t.me/${bot}`} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir bot</a>}
-            <button className="btn btn-sm btn-danger" onClick={() => window.confirm("Desconectar o Telegram desta conta?") && unlink.mutate()}><Unlink size={14} /> Desconectar</button>
-          </div>
-        </div>
-      ) : code && left > 0 ? (
-        <div className="stack" style={{ gap: 12 }}>
-          {code.deepLink && (
-            <a className="btn btn-primary" href={code.deepLink} target="_blank" rel="noreferrer" style={{ justifySelf: "start" }}>
-              <Send size={16} /> Abrir no Telegram e conectar
-            </a>
-          )}
-          <div className="alert info" style={{ display: "grid", gap: 6 }}>
-            <span>Ou envie esta mensagem para {bot ? <b>@{bot}</b> : "o bot"}:</span>
-            <div className="row">
-              <code className="link-code">/vincular {code.code}</code>
-              <button className="btn btn-sm btn-ghost" aria-label="Copiar" onClick={() => navigator.clipboard?.writeText(`/vincular ${code.code}`).then(() => toast("Copiado"))}><Copy size={14} /></button>
-            </div>
-            <span className="faint" style={{ fontSize: 12.5 }}>Código pessoal, de uso único. Expira em {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}. Não compartilhe.</span>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <button className="btn btn-primary" onClick={() => gen.mutate()} disabled={gen.isPending || status.data?.configured === false}>
-            <Link2 size={16} /> Conectar meu Telegram
-          </button>
-        </div>
-      )}
-    </Section>
-  );
-}
-
 function NotificationsSection({ me }: { me: Me }) {
   const qc = useQueryClient();
   const { toast } = useApp();
@@ -189,15 +140,13 @@ function NotificationsSection({ me }: { me: Me }) {
     onSuccess: (d) => qc.setQueryData(["me"], d),
     onError: (e) => toast(e.message, "error"),
   });
+  // só as preferências que a fila do WhatsApp respeita (server/src/notifications/queue.ts)
   const items: Array<[keyof Me, string, string]> = [
     ["notifyOverdue", "Contas atrasadas", "Um aviso quando uma conta passa do vencimento."],
-    ["notifyWeekly", "Resumo semanal", "Toda segunda, às 9h."],
-    ["notifyDaily", "Resumo diário", "Todos os dias, às 20h."],
-    ["notifyGoals", "Metas", "Quando uma meta chega a 90% e quando é atingida."],
-    ["notifyAnomaly", "Gastos fora do padrão", "Só quando há histórico suficiente na categoria (gasto ≥ 3× o seu típico)."],
+    ["notifyWeekly", "Resumo semanal", "Toda segunda, a partir das 9h."],
   ];
   return (
-    <Section id="notificacoes" title="Avisos no Telegram" desc={me.telegramLinkedAt ? "Mensagens automáticas entre 9h e 21h." : "Conecte o Telegram para receber os avisos."}>
+    <Section id="notificacoes" title="Avisos no WhatsApp" desc="Enviados pelo agente do WhatsApp (OpenBot) para quem vinculou o número, entre 9h e 21h. Avisos de orçamento, fatura e limite do cartão chegam automaticamente.">
       <label className="field" style={{ maxWidth: 320 }}>
         <span>Lembrete de vencimento</span>
         <select className="select" value={me.notifyDueDays} onChange={(e) => save.mutate({ notifyDueDays: Number(e.target.value) })}>
@@ -245,7 +194,7 @@ function TransfersList() {
           <div className="list-item no-icon" key={t.id}>
             <div style={{ minWidth: 0 }}>
               <div className="title">{t.fromAccountName} → {t.toAccountName}</div>
-              <div className="sub">{dateFull(t.date)}{t.source === "telegram" ? " · pelo Telegram" : ""}</div>
+              <div className="sub">{dateFull(t.date)}{t.source === "whatsapp" ? " · pelo WhatsApp" : ""}</div>
             </div>
             <div className="row">
               <b className="num">{money(t.amountCents)}</b>
@@ -412,7 +361,7 @@ function CategoriesSection({ me }: { me: Me }) {
   );
 }
 
-interface ManagedMember { id: number; name: string; email: string; color: string; familyAccess: "none" | "summary" | "full"; active: boolean; hasPassword: boolean; telegramLinked: boolean; lastSeenAt: string | null }
+interface ManagedMember { id: number; name: string; email: string; color: string; familyAccess: "none" | "summary" | "full"; active: boolean; cardLast4: string | null; hasPassword: boolean; whatsappLinked: boolean; lastSeenAt: string | null }
 
 /**
  * Pessoas da família — só aparece para quem pode gerenciar o sistema,
@@ -425,10 +374,15 @@ function FamilySection({ me }: { me: Me }) {
   const [link, setLink] = useState<{ name: string; url: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const [newM, setNewM] = useState({ name: "", email: "" });
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["family-members"] }); qc.invalidateQueries({ queryKey: ["members"] }); };
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["family-members"] });
+    qc.invalidateQueries({ queryKey: ["members"] });
+    qc.invalidateQueries({ queryKey: ["wallet"] });
+    qc.invalidateQueries({ queryKey: ["me"] });
+  };
   const access = useMutation({
     mutationFn: ({ id, body }: { id: number; body: object }) => patch(`/family/members/${id}`, body),
-    onSuccess: () => { refresh(); toast("Acesso atualizado"); },
+    onSuccess: (_r, v) => { refresh(); toast("cardLast4" in v.body ? "Final do cartão salvo" : "Acesso atualizado"); },
     onError: (e) => toast(e.message, "error"),
   });
   const issue = useMutation({
@@ -442,7 +396,7 @@ function FamilySection({ me }: { me: Me }) {
     onError: (e) => toast(e.message, "error"),
   });
   return (
-    <Section id="familia" title="Pessoas da família" desc="Defina o que cada pessoa enxerga dos dados dos outros e gere links de acesso.">
+    <Section id="familia" title="Pessoas da família" desc="Defina o que cada pessoa enxerga dos dados dos outros, o final do cartão de cada um e gere links de acesso.">
       {!list.data ? <Skeleton h={80} /> : (
         <div className="list">
           {list.data.map((m) => (
@@ -453,10 +407,11 @@ function FamilySection({ me }: { me: Me }) {
                 <div className="sub">
                   <span>{m.email}</span>
                   {!m.hasPassword && <span className="chip warn">Aguardando primeiro acesso</span>}
-                  {m.telegramLinked && <span className="chip">Telegram</span>}
+                  {m.whatsappLinked && <span className="chip">WhatsApp</span>}
                 </div>
               </div>
               <div className="member-actions">
+                <CardLast4Input compact value={m.cardLast4} label={`Final do cartão de ${firstName(m.name)}`} onSave={(cardLast4) => access.mutate({ id: m.id, body: { cardLast4 } })} />
                 <select className="select select-inline" aria-label={`O que ${firstName(m.name)} vê da família`} value={m.familyAccess} onChange={(e) => access.mutate({ id: m.id, body: { familyAccess: e.target.value } })}>
                   <option value="full">Vê tudo da família</option>
                   <option value="summary">Só totais da família</option>
@@ -524,10 +479,13 @@ export function SettingsPage() {
   const links: SectionLink[] = [
     { id: "perfil", label: "Perfil e aparência", icon: UserRound, group: "Você" },
     { id: "seguranca", label: "Senha", icon: KeyRound, group: "Você" },
-    { id: "telegram", label: "Telegram", icon: Send, group: "Integrações" },
     { id: "notificacoes", label: "Avisos", icon: Bell, group: "Integrações" },
+    { id: "whatsapp", label: "Seu WhatsApp", icon: MessageCircle, group: "Integrações" },
+    ...(manage ? [{ id: "openbot", label: "OpenBot", icon: Bot, group: "Integrações" }] : []),
     { id: "contas", label: "Contas", icon: Wallet, group: "Finanças" },
     { id: "categorias", label: "Categorias", icon: Tags, group: "Finanças" },
+    { id: "orcamentos", label: "Orçamentos", icon: PiggyBank, group: "Finanças" },
+    ...(manage ? [{ id: "cartoes", label: "Cartões e fatura", icon: CreditCard, group: "Finanças" }] : []),
     ...(manage ? [{ id: "familia", label: "Pessoas", icon: Users, group: "Família" }] : []),
   ];
   const groups = Array.from(new Set(links.map((l) => l.group)));
@@ -561,10 +519,13 @@ export function SettingsPage() {
         <div className="stack settings-body">
           <ProfileSection me={me} />
           <SecuritySection />
-          <TelegramSection me={me} />
           <NotificationsSection me={me} />
+          <WhatsAppSection />
+          {manage && <OpenBotSection />}
           <AccountsSection />
           <CategoriesSection me={me} />
+          <BudgetsSection me={me} />
+          {manage && <CardsSettingsSection />}
           {manage && <FamilySection me={me} />}
         </div>
       </div>

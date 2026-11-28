@@ -24,7 +24,16 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const msg = data?.error?.message ?? "Algo deu errado. Tente novamente.";
+    // sem corpo JSON = quem respondeu não foi a API do Luna (API desligada atrás do
+    // proxy do Vite, ou o site aberto por outro servidor que não tem /api)
+    const unreachable = !data?.error;
+    const msg =
+      data?.error?.message ??
+      (unreachable
+        ? import.meta.env.DEV
+          ? `Não foi possível falar com o servidor (HTTP ${res.status}): a API (porta 3000) não está ligada. Feche tudo e rode iniciar-luna.cmd ou npm run demo:local.`
+          : "Não foi possível falar com o servidor. Tente novamente em instantes."
+        : "Algo deu errado. Tente novamente.");
     throw new ApiError(res.status, msg, data?.error?.details?.field);
   }
   return data as T;
@@ -33,6 +42,7 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
 export const get = <T>(p: string) => api<T>(p);
 export const post = <T>(p: string, body?: unknown) => api<T>(p, { method: "POST", body: body ?? {} });
 export const patch = <T>(p: string, body: unknown) => api<T>(p, { method: "PATCH", body });
+export const put = <T>(p: string, body: unknown) => api<T>(p, { method: "PUT", body });
 export const del = <T>(p: string) => api<T>(p, { method: "DELETE" });
 
 export function qs(params: Record<string, string | number | undefined | null | false>) {

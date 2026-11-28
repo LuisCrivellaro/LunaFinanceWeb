@@ -47,7 +47,7 @@ export function safeEqual(a: string, b: string): boolean {
   return a.length > 0 && b.length > 0 && timingSafeEqual(ha, hb);
 }
 
-/** Código curto legível (sem 0/O/1/I/L) para vinculação manual no Telegram. */
+/** Código curto legível (sem 0/O/1/I/L) (ex.: vinculação do WhatsApp). */
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export function humanCode(len = 8): string {
   // rejeição de amostragem para não enviesar o alfabeto
