@@ -15,7 +15,7 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   revogável) + vínculo do número (código de uso único gerado no site, ou admin) + **sessão por pessoa com PIN**
   (`X-Luna-Session`, conferida contra `X-Luna-Sender` a cada chamada; 5 erros = bloqueio 15 min).
 - Escrita sempre por rascunho (`telegram_pending_actions.channel='whatsapp'`), versionado, 15 min, confirmação
-  atômica. Executor comum: `server/src/channels/execute.ts` (o Telegram passou a usar).
+  atômica. Executor: `server/src/channels/execute.ts`; parser, NLU, dados e rascunhos em `server/src/channels/`.
 - Idempotência: `Idempotency-Key` obrigatório em POST (`integration_requests`) + `external_ref` nos rascunhos.
 - Cartões/fatura: `card_settings`, `card_invoice_payments` (pagar fatura não cria despesa). Ciclo: fatura M =
   compras de [fechamento M−1, fechamento M).
@@ -53,17 +53,39 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   as portas 3000/5173; **nova logo** (husky no círculo roxo) em `web/public/brand/`, usada pelo `LunaMark`
   (menu, topo no celular, login) e nos favicons; `luna.svg` removido. e2e 23/23.
 
+- Sessão de 28/11/2026 — **Telegram removido "por enquanto"** (commits b24a311 + seguinte):
+  - Lógica compartilhada com o WhatsApp movida para `server/src/channels/` (`parser.ts`, `nlu.ts`, `data.ts`,
+    `pending.ts` — este último com os rascunhos, antes em `telegram/state.ts`).
+  - Apagados: `server/src/telegram/*` (bot, api, vínculo, setup, throttle, respostas, formatação e assistente de
+    IA), scripts `telegram-*`, testes do Telegram (telegram, bot-v3, menu), `docs/TELEGRAM.md`, a dependência
+    `@anthropic-ai/sdk` e a config `TELEGRAM_*` / `ANTHROPIC_*` / `LUNA_AI_*`.
+  - Agendador (`notifications/jobs.ts`) só gera recorrências e enfileira os avisos do WhatsApp (`queue.ts`).
+  - Site: seção Telegram saiu; "Avisos no WhatsApp" (só atrasadas e resumo semanal, o que a fila respeita);
+    chip das pessoas virou "WhatsApp". README, `docs/SEGURANCA.md` e `.env.example` atualizados.
+  - **Decisão: o banco não muda.** As tabelas `telegram_*` continuam; `telegram_pending_actions` guarda os
+    rascunhos do WhatsApp (nome histórico). Não criar migração para apagar/renomear. Backup/restore seguem
+    listando `telegram_links`; `insights.ts` mantém o rótulo "Telegram" para lançamentos antigos.
+    `docs/prompts/redesign-dark-premium.md` fica como está (histórico).
+  - `TEST_CASES.md`: caso 32 virou "rascunho antigo de outro canal (Telegram, removido)"; caso 42 saiu.
+  - Verificação: `npm run typecheck` OK · `npx vitest run --no-file-parallelism` **132/132** (5 arquivos;
+    `openbot.test.ts` segue com 38) · `npm run build` OK · `npm run e2e` **23/23** (servidor isolado: `npm start`
+    na porta 3100 com PGlite próprio + `db:migrate` + `demo:seed`, porque havia um `npm run dev` aberto na 3000/5173).
+  - `git grep -i telegram` agora só acha: migrações, backup/restore, `insights.ts`, `channels/pending.ts`,
+    `identity.ts`, `jobs.ts` e `SEGURANCA.md` (nome da tabela), o teste do rascunho antigo e estes docs.
+
 ## Pendente (próximas etapas, nesta ordem)
 1. Abrir PR de `feat/openbot-whatsapp` (base: `feat/cartoes-da-familia`, ou `main` depois do PR #1). **Sem merge na main.**
 2. Teste ponta a ponta real com o OpenBot + WhatsApp (seguir `integrations/openbot/TEST_CASES.md`) — exige a
    instalação do OpenBot e um número; não é possível no container.
 3. (Opcional) MCP: a doc do OpenBot não descreve config de MCP externo; integração oficial segue HTTP+OpenAPI.
-4. (Opcional) Versão simplificada da logo para tamanhos ≤ 32 px (favicon); logo no cabeçalho do PDF de relatórios;
-   foto do bot do Telegram (trocada pelo @BotFather, não pelo código).
+4. (Opcional) Versão simplificada da logo para tamanhos ≤ 32 px (favicon); logo no cabeçalho do PDF de relatórios.
 
 ## Problemas conhecidos
 - Vitest em paralelo no Windows às vezes derruba workers (0xC0000409, PGlite). Em série passa.
 - Shell: heredocs grandes com aspas falham no Git Bash; grave scripts de edição em arquivo e rode com python.
+- `playwright` não está no package.json nem global nesta máquina; o e2e roda com o pacote do cache do npx:
+  `NODE_PATH=<npm-cache>/_npx/<hash>/node_modules` (navegadores já em `%LOCALAPPDATA%/ms-playwright`).
+- `npm run demo:local` usa portas fixas (3000/5173) e recria `.data/luna`; com outro `npm run dev` aberto ele recusa.
 
 ## Próxima ação exata
 Abrir o PR de `feat/openbot-whatsapp` (item 1) e, com o OpenBot instalado, rodar os cenários de

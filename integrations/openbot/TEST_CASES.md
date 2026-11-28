@@ -48,7 +48,7 @@ Legenda: ✅ coberto por teste automatizado (`server/test/openbot.test.ts`, 38 t
 | # | Cenário | Esperado | |
 |---|---|---|---|
 | 31 | Rascunho de uma pessoa acessado por outra | 404 | ✅ |
-| 32 | Rascunho do Telegram confirmado pelo WhatsApp | 404 | ✅ |
+| 32 | Rascunho antigo de outro canal (Telegram, removido) confirmado pelo WhatsApp | 404 | ✅ |
 | 33 | Acesso "só totais" | resumo da família sim, lançamentos não | ✅ |
 | 34 | Acesso "só próprios dados" | sem família nem total da fatura | ✅ |
 | 35 | "Quanto está minha fatura?" | ciclo (05/11–04/12, vence 12/12) + mês calendário separados | ✅ |
@@ -62,4 +62,3 @@ Legenda: ✅ coberto por teste automatizado (`server/test/openbot.test.ts`, 38 t
 | 39 | Lançamento pelo WhatsApp | marcador `/api/sync` muda; aparece no Wallet Stack e em Movimentações | ✅ |
 | 40 | Fila de avisos | sem duplicar; claim/ack; entregue não volta | ✅ |
 | 41 | Aviso entregue no WhatsApp da pessoa certa | mensagem recebida | 📱 |
-| 42 | Regressão do Telegram | suítes do Telegram passam | ✅ |
