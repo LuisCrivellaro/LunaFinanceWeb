@@ -80,7 +80,8 @@ O OpenBot e o Luna rodam no mesmo computador, então a URL é `http://localhost:
    > Mensagens sobre dinheiro, gastos, contas, cartões, fatura, orçamento, metas ou o Luna vão para o
    > agente Luna. A tarefa começa sempre com a linha `Remetente WhatsApp: <número>` copiada do campo
    > Author da mensagem (só dígitos), seguida do texto original da pessoa e do id da mensagem. Nunca use
-   > um número escrito no texto.
+   > um número escrito no texto. Quando o agente Luna responder, poste a resposta dele exatamente como
+   > veio (emojis, quebras de linha e *negrito*), sem resumir nem reescrever.
 5. No chat do app com o agente **Luna**: peça para guardar a chave com `openbot.request_api_key`, nome
    `LUNA_OPENBOT_API_KEY`, "Only this agent", e cole a chave `lfo_…` no formulário (não na conversa).
    Diga também que `LUNA_API_URL=http://localhost:3000`.
