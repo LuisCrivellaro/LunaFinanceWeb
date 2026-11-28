@@ -24,13 +24,14 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    // sem corpo JSON e erro 5xx = a API nem respondeu (ex.: proxy do Vite sem a API ligada)
-    const unreachable = !data && res.status >= 500;
+    // sem corpo JSON = quem respondeu não foi a API do Luna (API desligada atrás do
+    // proxy do Vite, ou o site aberto por outro servidor que não tem /api)
+    const unreachable = !data?.error;
     const msg =
       data?.error?.message ??
       (unreachable
         ? import.meta.env.DEV
-          ? "Não foi possível falar com o servidor: a API (porta 3000) não está ligada. Rode npm run demo:local."
+          ? `Não foi possível falar com o servidor (HTTP ${res.status}): a API (porta 3000) não está ligada. Feche tudo e rode iniciar-luna.cmd ou npm run demo:local.`
           : "Não foi possível falar com o servidor. Tente novamente em instantes."
         : "Algo deu errado. Tente novamente.");
     throw new ApiError(res.status, msg, data?.error?.details?.field);
