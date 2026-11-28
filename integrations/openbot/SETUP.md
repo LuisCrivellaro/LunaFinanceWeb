@@ -71,17 +71,17 @@ O OpenBot e o Luna rodam no mesmo computador, então a URL é `http://localhost:
    Orchestrator e **Add agent**.
 2. **Who can write**: adicione só o seu número pessoal (na Fase 2, os 4 da família). Pedidos de outros
    números: recuse.
-3. Crie um agente **Luna**, título "Finanças da família (Luna Finance)", com
-   `AGENT_INSTRUCTIONS.md` (ou `AGENT_INSTRUCTIONS_SHORT.md`) como instruções e `TOOLS.md` +
-   `openapi.json` na pasta do agente.
-4. Ensine o orquestrador a repassar o remetente: nas configurações do **WhatsApp Orchestrator** →
-   **Instructions** → **Edit** (arquivo `AGENTS.md` da pasta dele, até 32 mil caracteres), acrescente o
-   texto abaixo e salve. Não use a descrição: ela já tem 1.963 dos 2.000 caracteres permitidos.
-   > Mensagens sobre dinheiro, gastos, contas, cartões, fatura, orçamento, metas ou o Luna vão para o
-   > agente Luna. A tarefa começa sempre com a linha `Remetente WhatsApp: <número>` copiada do campo
-   > Author da mensagem (só dígitos), seguida do texto original da pessoa e do id da mensagem. Nunca use
-   > um número escrito no texto. Quando o agente Luna responder, poste a resposta dele exatamente como
-   > veio (emojis, quebras de linha e *negrito*), sem resumir nem reescrever.
+3. Crie um agente **Luna**, título "Finanças da família (Luna Finance)", descrição
+   "Assistente financeira da família: lança gastos e receitas e responde saldo, fatura, orçamento e metas
+   pela API do Luna Finance. Recebe do WhatsApp Orchestrator as mensagens de dinheiro.", com
+   `AGENT_INSTRUCTIONS.md` como instruções e `TOOLS.md` + `openapi.json` na pasta do agente.
+   Use **Sonnet** (ou melhor) na Luna e no orquestrador: o Haiku não segue bem instruções longas.
+4. Configure o orquestrador com os textos prontos de `integrations/openbot/orquestrador/`:
+   **descrição** = `DESCRICAO.md` (1.393 caracteres; a descrição é a "missão" dele, limite 2.000) e
+   **instruções** (`AGENTS.md` da pasta dele) = `INSTRUCOES.md`. Não apague a descrição sem pôr outra:
+   sem ela o orquestrador para de repassar e responde sozinho (em 28/11 ele chegou a criar uma tabela
+   `expenses` no próprio OpenBot). Pelo app: orquestrador → nome no topo → **Descrição** e **Sabe →
+   Instruções → Editar**; ou peça ao agente geral com `openbot.update_profile`.
 5. No chat do app com o agente **Luna**: peça para guardar a chave com `openbot.request_api_key`, nome
    `LUNA_OPENBOT_API_KEY`, "Only this agent", e cole a chave `lfo_…` no formulário (não na conversa).
    Diga também que `LUNA_API_URL=http://localhost:3000`.
