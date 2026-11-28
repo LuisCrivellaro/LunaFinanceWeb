@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "tsx watch server/src/index.ts",
+    "dev:api": "tsx server/src/scripts/demo-sync.ts && tsx watch server/src/index.ts",
     "dev:web": "node web/scripts/fetch-fonts.mjs && vite --config web/vite.config.ts",
     "build": "npm run build:api && npm run build:web",
     "build:api": "tsc -p server/tsconfig.json",
