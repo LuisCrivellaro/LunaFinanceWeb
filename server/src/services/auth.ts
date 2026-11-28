@@ -70,11 +70,19 @@ export async function createSession(q: Queryable, userId: number, meta: { ip?: s
   return { token, expiresAt };
 }
 
-export async function userFromSession(q: Queryable, token: string | undefined): Promise<{ user: AuthUser; sessionId: string } | null> {
+/**
+ * Resolve a sessão do cookie. Com `renewDays`, renova a validade quando passou da
+ * metade (quem usa o app não é deslogado) e devolve a nova data em `renewedUntil`.
+ */
+export async function userFromSession(
+  q: Queryable,
+  token: string | undefined,
+  renewDays?: number | null,
+): Promise<{ user: AuthUser; sessionId: string; renewedUntil?: Date } | null> {
   if (!token || token.length > 100) return null;
   const id = sha256(token);
-  const { rows } = await q.query<AuthUser & { last_seen_at: Date }>(
-    `SELECT u.id, u.name, u.email, u.role, u.family_access, u.color, s.last_seen_at
+  const { rows } = await q.query<AuthUser & { last_seen_at: Date; expires_at: Date }>(
+    `SELECT u.id, u.name, u.email, u.role, u.family_access, u.color, s.last_seen_at, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.id = $1 AND s.expires_at > $2 AND u.active`,
     [id, now()],
@@ -85,8 +93,13 @@ export async function userFromSession(q: Queryable, token: string | undefined): 
   if (now().getTime() - new Date(r.last_seen_at).getTime() > 5 * 60000) {
     await q.query("UPDATE sessions SET last_seen_at = now() WHERE id = $1", [id]);
   }
-  const { last_seen_at: _ls, ...user } = r;
-  return { user, sessionId: id };
+  let renewedUntil: Date | undefined;
+  if (renewDays && new Date(r.expires_at).getTime() - now().getTime() < (renewDays * 86400000) / 2) {
+    renewedUntil = new Date(now().getTime() + renewDays * 86400000);
+    await q.query("UPDATE sessions SET expires_at = $2 WHERE id = $1", [id, renewedUntil]);
+  }
+  const { last_seen_at: _ls, expires_at: _ex, ...user } = r;
+  return { user, sessionId: id, renewedUntil };
 }
 
 export async function destroySession(q: Queryable, sessionId: string) {

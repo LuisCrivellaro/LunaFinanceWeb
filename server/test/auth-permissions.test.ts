@@ -1,5 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { setNow } from "../src/lib/clock.js";
 import { PASSWORD, setupTestApp, type TestApp } from "./helpers.js";
 
 let t: TestApp;
@@ -22,6 +23,49 @@ describe("autenticação", () => {
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
     expect(JSON.stringify(r.body)).not.toMatch(/token/i);
+  });
+
+  it("sem 'manter conectado' (padrão em teste/dev): cookie de sessão do navegador e validade de 1 dia", async () => {
+    expect(t.ctx.config.rememberLogin).toBe(false);
+    const agent = request.agent(t.app);
+    const r = await agent.post("/api/auth/login").set("x-luna-client", "web").send({ email: "joao@familia.test", password: PASSWORD });
+    expect(String(r.headers["set-cookie"])).not.toMatch(/Expires=/i);
+    const { rows } = await t.db.query<{ h: number }>(
+      "SELECT round(extract(epoch FROM (expires_at - $2::timestamptz)) / 3600)::int AS h FROM sessions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1",
+      [t.ids.joao, "2026-11-14T15:00:00Z"],
+    );
+    expect(rows[0].h).toBe(24);
+    setNow("2026-11-15T16:00:00Z"); // 25 h depois: expirou, sem renovação
+    expect((await agent.get("/api/me")).status).toBe(401);
+    setNow("2026-11-14T15:00:00Z");
+  });
+
+  it("com 'manter conectado': cookie persistente que se renova com o uso", async () => {
+    t.ctx.config.rememberLogin = true;
+    try {
+      const agent = request.agent(t.app);
+      const r = await agent.post("/api/auth/login").set("x-luna-client", "web").send({ email: "joao@familia.test", password: PASSWORD });
+      expect(String(r.headers["set-cookie"])).toMatch(/Expires=/i);
+      // antes da metade dos 30 dias: não renova
+      setNow("2026-11-24T15:00:00Z");
+      const early = await agent.get("/api/me");
+      expect(early.status).toBe(200);
+      expect(early.headers["set-cookie"]).toBeUndefined();
+      // passou da metade: renova servidor + cookie por mais 30 dias a partir de agora
+      setNow("2026-12-04T15:00:00Z");
+      const renewed = await agent.get("/api/me");
+      expect(renewed.status).toBe(200);
+      expect(String(renewed.headers["set-cookie"])).toMatch(/Expires=Sun, 03 Jan 2027/);
+      // 40 dias depois do login, mas só 20 depois da renovação: continua conectado
+      setNow("2026-12-24T15:00:00Z");
+      expect((await agent.get("/api/me")).status).toBe(200);
+      // sem usar por mais de 30 dias: expira
+      setNow("2027-03-01T15:00:00Z");
+      expect((await agent.get("/api/me")).status).toBe(401);
+    } finally {
+      t.ctx.config.rememberLogin = false;
+      setNow("2026-11-14T15:00:00Z");
+    }
   });
 
   it("senha errada → 401 genérico; 5 erros bloqueiam a conta", async () => {

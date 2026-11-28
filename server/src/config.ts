@@ -42,6 +42,12 @@ export interface Config {
   appUrl: string;
   timezone: string;
   sessionDays: number;
+  /**
+   * Manter a pessoa conectada: cookie persistente de `sessionDays` dias, renovado a
+   * cada uso. Desligado (padrão fora de produção, para testes): o login vale só até
+   * fechar o navegador, por no máximo 1 dia.
+   */
+  rememberLogin: boolean;
   /** Tentativas de login por IP a cada 15 min. */
   loginRateMax: number;
   cookieSecure: boolean;
@@ -81,6 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appUrl,
     timezone: env.APP_TIMEZONE ?? "America/Sao_Paulo",
     sessionDays: int(env.SESSION_DAYS, 30),
+    rememberLogin: bool(env.REMEMBER_LOGIN, nodeEnv === "production"),
     loginRateMax: int(env.LOGIN_RATE_MAX, 20),
     cookieSecure: bool(env.COOKIE_SECURE, nodeEnv === "production"),
     trustProxy: bool(env.TRUST_PROXY, nodeEnv === "production"),

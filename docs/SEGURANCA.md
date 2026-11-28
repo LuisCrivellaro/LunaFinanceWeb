@@ -20,6 +20,7 @@
 ## Autenticação
 - Senhas com scrypt (N=2^15, r=8, p=1, sal aleatório); mínimo de 10 caracteres com letras e números.
 - Sessão: token aleatório de 256 bits em cookie `HttpOnly`, `Secure` (produção), `SameSite=Lax`; no banco fica só o SHA-256.
+- **Manter conectado** (`REMEMBER_LOGIN`, padrão ligado em produção): cookie persistente de `SESSION_DAYS` dias, renovado no servidor e no navegador quando passa da metade da validade — quem usa o app não precisa entrar de novo; quem fica `SESSION_DAYS` dias sem usar, sim. Desligado (padrão em desenvolvimento/testes): cookie de sessão do navegador, validade de 1 dia, sem renovação. **Senhas nunca são guardadas** — nem no servidor (só o hash scrypt) nem pelo site; quem quiser pode deixar o gerenciador de senhas do navegador salvar (os campos têm `autocomplete` correto). Sair ou trocar a senha encerra a sessão na hora.
 - 5 senhas erradas bloqueiam a conta por 15 min; limite de tentativas por IP; mesma resposta para e-mail inexistente.
 - Trocar senha encerra as outras sessões. Links de acesso são de uso único, expiram e trafegam no fragmento `#` (não vão para logs/referrer).
 - CSRF: toda requisição que altera dados exige o cabeçalho `X-Luna-Client` (navegadores não o enviam entre origens sem CORS, que não está habilitado).

@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import type { AppContext } from "../context.js";
-import { clientIp, h, idParam, rateLimit, requireUser } from "../http.js";
+import { clientIp, h, idParam, rateLimit, requireUser, sessionLifetimeDays, setSessionCookie as writeSessionCookie } from "../http.js";
 import { currentMonth, isIsoDate, monthRange, today } from "../lib/clock.js";
 import { badRequest } from "../lib/errors.js";
 import { parseViewRequest } from "../services/access.js";
@@ -33,14 +33,7 @@ export function apiRouter(ctx: AppContext) {
   const r = Router();
   const { db, config } = ctx;
 
-  const setSessionCookie = (res: Response, token: string, expires: Date) =>
-    res.cookie(SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: config.cookieSecure,
-      sameSite: "lax",
-      expires,
-      path: "/",
-    });
+  const setSessionCookie = (res: Response, token: string, expires: Date) => writeSessionCookie(res, config, token, expires);
 
   // ---------------- Autenticação (público) ----------------
   const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: config.loginRateMax });
@@ -48,7 +41,7 @@ export function apiRouter(ctx: AppContext) {
   r.post("/auth/login", loginLimiter, h(async (req, res) => {
     const { email, password } = req.body ?? {};
     if (typeof email !== "string" || typeof password !== "string") throw badRequest("Informe e-mail e senha.");
-    const out = await login(db, email, password, { ip: clientIp(req), userAgent: req.get("user-agent") }, config.sessionDays);
+    const out = await login(db, email, password, { ip: clientIp(req), userAgent: req.get("user-agent") }, sessionLifetimeDays(config));
     setSessionCookie(res, out.token, out.expiresAt);
     return { ok: true };
   }));
@@ -62,7 +55,7 @@ export function apiRouter(ctx: AppContext) {
   r.post("/auth/access-link/inspect", loginLimiter, h(async (req) => inspectAccessLink(db, String(req.body?.token ?? ""))));
 
   r.post("/auth/access-link/consume", loginLimiter, h(async (req, res) => {
-    const out = await consumeAccessLink(db, String(req.body?.token ?? ""), req.body?.password, { ip: clientIp(req), userAgent: req.get("user-agent") }, config.sessionDays);
+    const out = await consumeAccessLink(db, String(req.body?.token ?? ""), req.body?.password, { ip: clientIp(req), userAgent: req.get("user-agent") }, sessionLifetimeDays(config));
     setSessionCookie(res, out.token, out.expiresAt);
     return { ok: true };
   }));

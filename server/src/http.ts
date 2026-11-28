@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response, RequestHandler } from "express";
 import type { AppContext } from "./context.js";
+import type { Config } from "./config.js";
 import { HttpError, tooMany, unauthorized, forbidden } from "./lib/errors.js";
 import type { AuthUser } from "./services/access.js";
 import { SESSION_COOKIE, userFromSession } from "./services/auth.js";
@@ -26,14 +27,33 @@ export const h =
     );
   };
 
+/** Dias de validade de uma sessão nova, conforme "manter conectado". */
+export const sessionLifetimeDays = (config: Config) => (config.rememberLogin ? config.sessionDays : 1);
+
+/**
+ * Cookie da sessão. Com `rememberLogin`, é persistente (sobrevive a fechar o
+ * navegador); sem, é cookie de sessão do navegador (some ao fechá-lo).
+ */
+export function setSessionCookie(res: Response, config: Config, token: string, expires: Date) {
+  res.cookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: config.cookieSecure,
+    sameSite: "lax",
+    ...(config.rememberLogin ? { expires } : {}),
+    path: "/",
+  });
+}
+
 export function authenticate(ctx: AppContext): RequestHandler {
-  return (req, _res, next) => {
+  return (req, res, next) => {
     const token = req.cookies?.[SESSION_COOKIE];
     if (!token) return next();
-    userFromSession(ctx.db, token).then((s) => {
+    userFromSession(ctx.db, token, ctx.config.rememberLogin ? ctx.config.sessionDays : null).then((s) => {
       if (s) {
         req.user = s.user;
         req.sessionId = s.sessionId;
+        // renovou no servidor: estende também o cookie no navegador
+        if (s.renewedUntil) setSessionCookie(res, ctx.config, token, s.renewedUntil);
       }
       next();
     }, next);

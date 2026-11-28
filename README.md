@@ -92,6 +92,7 @@ Instruções do agente: [`AGENT_INSTRUCTIONS.md`](integrations/openbot/AGENT_INS
 Resumo — detalhes em [`docs/SEGURANCA.md`](docs/SEGURANCA.md):
 
 - Login individual (scrypt), sessão em cookie `HttpOnly` + `Secure` + `SameSite=Lax`, bloqueio após 5 erros, proteção CSRF por cabeçalho.
+- Em produção a pessoa continua conectada: a sessão (30 dias) se renova a cada uso. Em desenvolvimento/testes, o login dura só até fechar o navegador (`REMEMBER_LOGIN`).
 - **Toda permissão é verificada no backend.** Cada pessoa só altera os próprios lançamentos. O que ela vê dos outros é configurável: `full` (tudo), `summary` (só totais) ou `none`.
 - O papel interno de quem gerencia o sistema **nunca** é enviado à interface como texto, selo ou rótulo, e não dá acesso extra a dados financeiros.
 - Telegram: webhook autenticado por segredo, vínculo por código temporário de uso único, deduplicação de updates, confirmação obrigatória antes de gravar.
