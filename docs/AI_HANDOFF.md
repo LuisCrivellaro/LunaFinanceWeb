@@ -73,6 +73,14 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   - `git grep -i telegram` agora só acha: migrações, backup/restore, `insights.ts`, `channels/pending.ts`,
     `identity.ts`, `jobs.ts` e `SEGURANCA.md` (nome da tabela), o teste do rascunho antigo e estes docs.
 
+- Sessão de 28/11/2026 (2) — **OpenBot conferido no código** (nightly-labs/openbot @ e828f4d):
+  `openbot.request_api_key` existe (só não está no site); no WhatsApp quem responde é o **WhatsApp
+  Orchestrator**, que vê `Author: nome (WhatsApp user <número>)` e repassa ao agente Luna por `send_message` —
+  por isso o orquestrador deve pôr `Remetente WhatsApp: <número>` no início da tarefa (AGENT_INSTRUCTIONS
+  ajustados). Modo "número pessoal" não serve (self-chat sem número; respostas saem como o dono). Bugs abertos
+  #15279 (mensagens de contatos liberados não chegam) e #18303 (recebimento para após horas); #13868/#14599
+  fechados. `SETUP.md` reescrito em Fase 1 (local, `http://localhost:3000`) e Fase 2 (Railway).
+
 ## Pendente (próximas etapas, nesta ordem)
 1. Abrir PR de `feat/openbot-whatsapp` (base: `feat/cartoes-da-familia`, ou `main` depois do PR #1). **Sem merge na main.**
 2. Teste ponta a ponta real com o OpenBot + WhatsApp (seguir `integrations/openbot/TEST_CASES.md`) — exige a
