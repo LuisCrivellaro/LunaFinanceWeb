@@ -81,17 +81,31 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   #15279 (mensagens de contatos liberados não chegam) e #18303 (recebimento para após horas); #13868/#14599
   fechados. `SETUP.md` reescrito em Fase 1 (local, `http://localhost:3000`) e Fase 2 (Railway).
 
+- Sessão de 28/11/2026 (3) — **primeiro teste real pelo WhatsApp falhou** e foi diagnosticado:
+  o Luna não recebeu nada (nenhum lançamento `source='whatsapp'`, sem sessão aberta). A descrição do
+  WhatsApp Orchestrator tinha sido trocada por uma frase só; sem a missão de repassar, ele respondeu sozinho e
+  criou a tabela `expenses` no OpenBot (`~/OpenBot/Shared/Data/agent-data.db`, dono = orquestrador) com 2 linhas
+  de teste. A regra de repasse tinha ido parar na descrição da Luna. Agentes estavam no Haiku.
+  Correção: textos prontos em `integrations/openbot/orquestrador/` (`DESCRICAO.md` 1.393/2.000 caracteres,
+  `INSTRUCOES.md` = AGENTS.md dele), formato da tarefa (`Remetente WhatsApp:` / `Id da mensagem:` /
+  `Mensagem:` / `Última resposta da Luna:`), respostas da Luna em mini resumo (seção "Como responder"),
+  Sonnet recomendado. O usuário recebeu um prompt para aplicar tudo com `openbot.update_profile` pelo agente
+  geral (LunaFinanceBOT) e para apagar a tabela `expenses`. **Ainda não confirmado se funcionou.**
+  Diagnóstico no PC do usuário (só leitura): agentes em `%APPDATA%/OpenBot/openbot.db`
+  (`projection_agents.agent_json`), pastas em `~/OpenBot/Agents/<id>/` (AGENTS.md = instruções).
+
 ## Pendente (próximas etapas, nesta ordem)
 Decisão do usuário (28/11/2026): **só teste local por enquanto; Fase 2 (Railway, dados reais) fica para depois.**
 O PR #2 (`feat/openbot-whatsapp` → `main`) já foi mergeado em 28/11 às 14:35, com o commit WIP do Telegram;
-os commits seguintes (539a8f2, 0d7bf3b, 0fb17a3, 5ceda48) ainda não estão na `main`.
-1. Usuário: OpenBot configurado (agente Luna, orquestrador com a regra do remetente e da resposta sem reescrever).
-   Falta rodar os cenários 📱 de `TEST_CASES.md` pelo WhatsApp e trazer os resultados.
-2. `iniciar-luna.cmd` / `demo:local` apaga `.data` a cada início: credencial, vínculo e PIN somem e a chave no
-   OpenBot deixa de valer. Considerar um modo que mantém o banco.
-3. Registrar os resultados em `TEST_CASES.md` e corrigir o que falhar.
-4. Novo PR com os commits acima para a `main` — **só quando o usuário pedir**.
-5. (Opcional) Avisos pelo WhatsApp (rotina no OpenBot); logo ≤ 32 px e no PDF de relatórios; Fase 2.
+os commits a partir de 539a8f2 ainda não estão na `main`.
+1. Confirmar com o usuário que o orquestrador agora repassa à Luna: lançamento aparece no site com ícone do
+   WhatsApp e `source='whatsapp'`; resposta no formato de `AGENT_INSTRUCTIONS.md` → "Como responder".
+2. Rodar os cenários 📱 de `TEST_CASES.md` (checklist no prompt `docs/prompts/continuar-projeto.md`).
+3. `iniciar-luna.cmd` / `demo:local` apaga `.data` a cada início: credencial, vínculo e PIN somem e a chave no
+   OpenBot deixa de valer. Oferecer um modo que mantém o banco.
+4. Registrar os resultados em `TEST_CASES.md` e corrigir o que falhar.
+5. Novo PR para a `main` — **só quando o usuário pedir**.
+6. (Opcional) Avisos pelo WhatsApp (rotina no OpenBot); logo ≤ 32 px e no PDF de relatórios; Fase 2.
 
 ## Problemas conhecidos
 - Vitest em paralelo no Windows às vezes derruba workers (0xC0000409, PGlite). Em série passa.
@@ -101,9 +115,9 @@ os commits seguintes (539a8f2, 0d7bf3b, 0fb17a3, 5ceda48) ainda não estão na `
 - `npm run demo:local` usa portas fixas (3000/5173) e recria `.data/luna`; com outro `npm run dev` aberto ele recusa.
 
 ## Próxima ação exata
-Abrir o PR de `feat/openbot-whatsapp` (item 1) e, com o OpenBot instalado, rodar os cenários de
-`integrations/openbot/TEST_CASES.md`. Para ver o app no computador do usuário (Windows): feche terminais antigos
-do Luna, `git pull origin feat/openbot-whatsapp` e dê dois cliques em `iniciar-luna.cmd` (ou `npm run demo:local`):
-instala dependências se faltarem, força PORT=3000/NODE_ENV=development/PGlite, espera a API e abre
-http://localhost:5173 (`lipe@demo` / `teste123`). Com a API fora do ar, o login agora diz "Não foi possível falar
-com o servidor" (antes: "Algo deu errado"). Proxy do Vite aponta para 127.0.0.1 (localhost→IPv6 no Windows).
+Perguntar ao usuário o resultado de "gastei 85 reais no restaurante" depois de aplicar os textos do orquestrador.
+Se ainda falhar, ler (somente leitura) `projection_agents` em `%APPDATA%/OpenBot/openbot.db` e
+`~/OpenBot/Agents/<id>/AGENTS.md` para ver a descrição/instruções reais de cada agente, e conferir no Luna
+(`GET /api/integrations/openbot` logado como `lipe@demo`, cabeçalho `x-luna-client: web` nos POST) a
+"última chamada" da credencial e as sessões. Detalhes de como subir o app: `README.md` e `iniciar-luna.cmd`
+(`lipe@demo` / `teste123`; os outros perfis `DemoLuna2026`).
