@@ -1,6 +1,6 @@
 /**
- * Consultas para o agente — reaproveitam as mesmas funções do painel e do bot
- * do Telegram, sempre no escopo da pessoa da sessão e das permissões dela
+ * Consultas para o agente — reaproveitam as mesmas funções do painel
+ * (channels/data.ts), sempre no escopo da pessoa da sessão e das permissões dela
  * (family_access). Nenhum SQL livre, nenhum dado de quem não pode ser visto.
  */
 import { z } from "zod";
@@ -17,8 +17,8 @@ import { report } from "../../services/insights.js";
 import { listMembers } from "../../services/members.js";
 import { listTransactions, PAYMENT_LABELS, PAYMENT_METHODS } from "../../services/transactions.js";
 import { wallet } from "../../services/wallet.js";
-import { getCategoryBreakdown, getGoals, getPendingBills, getPeriodTotals, getSpendable } from "../../telegram/data.js";
-import { interpret, type NluContext } from "../../telegram/nlu.js";
+import { getCategoryBreakdown, getGoals, getPendingBills, getPeriodTotals, getSpendable } from "../../channels/data.js";
+import { interpret, type NluContext } from "../../channels/nlu.js";
 import { publicTx } from "./operations.js";
 
 const RELATION: Record<string, string> = { luis: "Pai", luciana: "Mãe", lipe: "Filho 1", joao: "Filho 2" };

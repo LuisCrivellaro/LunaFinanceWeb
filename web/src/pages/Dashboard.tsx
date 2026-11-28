@@ -360,7 +360,7 @@ export function DashboardPage() {
                 <Empty
                   icon={<ReceiptText size={22} />}
                   title={bounds.from > today ? "Mês ainda não começou" : "Nada registrado neste mês"}
-                  text="Registre receitas e despesas pelo site ou pelo Telegram."
+                  text="Registre receitas e despesas pelo site ou pelo WhatsApp."
                   action={
                     <button className="btn btn-sm" onClick={() => openNewTransaction()}>
                       <Plus size={14} /> Nova movimentação

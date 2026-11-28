@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Archive, ArrowLeftRight, Bell, Bot, Copy, CreditCard, ExternalLink, KeyRound, Link2, MessageCircle, PiggyBank, Plus, Send, Tags, Trash2, Unlink, UserRound, Users, Wallet, type LucideIcon,
+  Archive, ArrowLeftRight, Bell, Bot, Copy, CreditCard, KeyRound, MessageCircle, PiggyBank, Plus, Tags, Trash2, UserRound, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { del, get, patch, post } from "../lib/api";
 import { useAccounts, useApp, useCategories, useMe } from "../lib/app";
@@ -132,85 +132,6 @@ function SecuritySection() {
   );
 }
 
-function TelegramSection({ me }: { me: Me }) {
-  const { toast } = useApp();
-  const qc = useQueryClient();
-  const status = useQuery({ queryKey: ["telegram-status"], queryFn: () => get<{ configured: boolean; botUsername: string | null }>("/telegram/status") });
-  const [code, setCode] = useState<{ code: string; deepLink: string | null; expiresAt: string } | null>(null);
-  const [left, setLeft] = useState(0);
-  useEffect(() => {
-    if (!code) return;
-    const tick = () => setLeft(Math.max(0, Math.round((Date.parse(code.expiresAt) - Date.now()) / 1000)));
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, [code]);
-  // ao voltar para a aba, verifica se a vinculação foi concluída
-  useEffect(() => {
-    if (!code) return;
-    const t = setInterval(() => qc.invalidateQueries({ queryKey: ["me"] }), 5000);
-    return () => clearInterval(t);
-  }, [code, qc]);
-  useEffect(() => {
-    if (me.telegramLinkedAt && code) {
-      setCode(null);
-      toast("Telegram conectado ✅");
-    }
-  }, [me.telegramLinkedAt, code, toast]);
-  const gen = useMutation({ mutationFn: () => post<{ code: string; deepLink: string | null; expiresAt: string }>("/telegram/link-code"), onSuccess: setCode, onError: (e) => toast(e.message, "error") });
-  const unlink = useMutation({
-    mutationFn: () => del("/telegram/link"),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["me"] });
-      qc.invalidateQueries({ queryKey: ["members"] });
-      toast("Telegram desconectado");
-    },
-  });
-  const bot = status.data?.botUsername;
-  return (
-    <Section id="telegram" title="Telegram" desc="Consulte saldos e registre gastos por mensagem. Cada pessoa conecta o próprio Telegram.">
-      {status.data && !status.data.configured && <div className="alert">O bot ainda não foi configurado no servidor. Veja o guia em docs/TELEGRAM.md.</div>}
-      {me.telegramLinkedAt ? (
-        <div className="row wrap between">
-          <div className="row">
-            <span className="cat-icon" style={{ ["--c" as string]: "#3aa6e0" }}><Send size={18} /></span>
-            <div>
-              <div className="row" style={{ gap: 8, fontWeight: 650 }}><span className="chip ok">Conectado</span>{me.telegramUsername ? `@${me.telegramUsername}` : ""}</div>
-              <div className="faint" style={{ fontSize: 13 }}>desde {new Date(me.telegramLinkedAt).toLocaleDateString("pt-BR")}</div>
-            </div>
-          </div>
-          <div className="row">
-            {bot && <a className="btn btn-sm" href={`https://t.me/${bot}`} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir bot</a>}
-            <button className="btn btn-sm btn-danger" onClick={() => window.confirm("Desconectar o Telegram desta conta?") && unlink.mutate()}><Unlink size={14} /> Desconectar</button>
-          </div>
-        </div>
-      ) : code && left > 0 ? (
-        <div className="stack" style={{ gap: 12 }}>
-          {code.deepLink && (
-            <a className="btn btn-primary" href={code.deepLink} target="_blank" rel="noreferrer" style={{ justifySelf: "start" }}>
-              <Send size={16} /> Abrir no Telegram e conectar
-            </a>
-          )}
-          <div className="alert info" style={{ display: "grid", gap: 6 }}>
-            <span>Ou envie esta mensagem para {bot ? <b>@{bot}</b> : "o bot"}:</span>
-            <div className="row">
-              <code className="link-code">/vincular {code.code}</code>
-              <button className="btn btn-sm btn-ghost" aria-label="Copiar" onClick={() => navigator.clipboard?.writeText(`/vincular ${code.code}`).then(() => toast("Copiado"))}><Copy size={14} /></button>
-            </div>
-            <span className="faint" style={{ fontSize: 12.5 }}>Código pessoal, de uso único. Expira em {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}. Não compartilhe.</span>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <button className="btn btn-primary" onClick={() => gen.mutate()} disabled={gen.isPending || status.data?.configured === false}>
-            <Link2 size={16} /> Conectar meu Telegram
-          </button>
-        </div>
-      )}
-    </Section>
-  );
-}
-
 function NotificationsSection({ me }: { me: Me }) {
   const qc = useQueryClient();
   const { toast } = useApp();
@@ -219,15 +140,13 @@ function NotificationsSection({ me }: { me: Me }) {
     onSuccess: (d) => qc.setQueryData(["me"], d),
     onError: (e) => toast(e.message, "error"),
   });
+  // só as preferências que a fila do WhatsApp respeita (server/src/notifications/queue.ts)
   const items: Array<[keyof Me, string, string]> = [
     ["notifyOverdue", "Contas atrasadas", "Um aviso quando uma conta passa do vencimento."],
-    ["notifyWeekly", "Resumo semanal", "Toda segunda, às 9h."],
-    ["notifyDaily", "Resumo diário", "Todos os dias, às 20h."],
-    ["notifyGoals", "Metas", "Quando uma meta chega a 90% e quando é atingida."],
-    ["notifyAnomaly", "Gastos fora do padrão", "Só quando há histórico suficiente na categoria (gasto ≥ 3× o seu típico)."],
+    ["notifyWeekly", "Resumo semanal", "Toda segunda, a partir das 9h."],
   ];
   return (
-    <Section id="notificacoes" title="Avisos no Telegram" desc={me.telegramLinkedAt ? "Mensagens automáticas entre 9h e 21h." : "Conecte o Telegram para receber os avisos."}>
+    <Section id="notificacoes" title="Avisos no WhatsApp" desc="Enviados pelo agente do WhatsApp (OpenBot) para quem vinculou o número, entre 9h e 21h. Avisos de orçamento, fatura e limite do cartão chegam automaticamente.">
       <label className="field" style={{ maxWidth: 320 }}>
         <span>Lembrete de vencimento</span>
         <select className="select" value={me.notifyDueDays} onChange={(e) => save.mutate({ notifyDueDays: Number(e.target.value) })}>
@@ -275,7 +194,7 @@ function TransfersList() {
           <div className="list-item no-icon" key={t.id}>
             <div style={{ minWidth: 0 }}>
               <div className="title">{t.fromAccountName} → {t.toAccountName}</div>
-              <div className="sub">{dateFull(t.date)}{t.source === "telegram" ? " · pelo Telegram" : ""}</div>
+              <div className="sub">{dateFull(t.date)}{t.source === "whatsapp" ? " · pelo WhatsApp" : ""}</div>
             </div>
             <div className="row">
               <b className="num">{money(t.amountCents)}</b>
@@ -442,7 +361,7 @@ function CategoriesSection({ me }: { me: Me }) {
   );
 }
 
-interface ManagedMember { id: number; name: string; email: string; color: string; familyAccess: "none" | "summary" | "full"; active: boolean; cardLast4: string | null; hasPassword: boolean; telegramLinked: boolean; lastSeenAt: string | null }
+interface ManagedMember { id: number; name: string; email: string; color: string; familyAccess: "none" | "summary" | "full"; active: boolean; cardLast4: string | null; hasPassword: boolean; whatsappLinked: boolean; lastSeenAt: string | null }
 
 /**
  * Pessoas da família — só aparece para quem pode gerenciar o sistema,
@@ -488,7 +407,7 @@ function FamilySection({ me }: { me: Me }) {
                 <div className="sub">
                   <span>{m.email}</span>
                   {!m.hasPassword && <span className="chip warn">Aguardando primeiro acesso</span>}
-                  {m.telegramLinked && <span className="chip">Telegram</span>}
+                  {m.whatsappLinked && <span className="chip">WhatsApp</span>}
                 </div>
               </div>
               <div className="member-actions">
@@ -560,7 +479,6 @@ export function SettingsPage() {
   const links: SectionLink[] = [
     { id: "perfil", label: "Perfil e aparência", icon: UserRound, group: "Você" },
     { id: "seguranca", label: "Senha", icon: KeyRound, group: "Você" },
-    { id: "telegram", label: "Telegram", icon: Send, group: "Integrações" },
     { id: "notificacoes", label: "Avisos", icon: Bell, group: "Integrações" },
     { id: "whatsapp", label: "Seu WhatsApp", icon: MessageCircle, group: "Integrações" },
     ...(manage ? [{ id: "openbot", label: "OpenBot", icon: Bot, group: "Integrações" }] : []),
@@ -601,7 +519,6 @@ export function SettingsPage() {
         <div className="stack settings-body">
           <ProfileSection me={me} />
           <SecuritySection />
-          <TelegramSection me={me} />
           <NotificationsSection me={me} />
           <WhatsAppSection />
           {manage && <OpenBotSection />}

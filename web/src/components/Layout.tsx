@@ -130,7 +130,7 @@ function UserMenu({ me, color, onLogout }: { me: Me; color: string; onLogout(): 
 
 export function Layout() {
   const { data: me } = useMe();
-  useLiveSync(); // lançamentos feitos pelo WhatsApp/Telegram aparecem sem recarregar
+  useLiveSync(); // lançamentos feitos pelo WhatsApp aparecem sem recarregar
   const { dark, setTheme, view, newTxPreset, openNewTransaction, closeNewTransaction } = useApp();
   const lookup = useMemberLookup();
   const qc = useQueryClient();

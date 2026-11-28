@@ -1,6 +1,6 @@
 /**
  * Execução de um rascunho confirmado — comum a todos os canais de mensagem
- * (Telegram, WhatsApp via OpenBot). Recebe a transação de banco JÁ ABERTA por
+ * (hoje, WhatsApp via OpenBot). Recebe a transação de banco JÁ ABERTA por
  * `confirmPending`, então trava + gravação acontecem juntas (tudo ou nada).
  * Cada canal só formata a resposta; a regra de negócio fica nos serviços.
  */
@@ -11,8 +11,8 @@ import { recordInvoicePaymentWith } from "../services/cards.js";
 import { contributeWith, createGoalWith, type GoalRow } from "../services/goals.js";
 import { createTransactionWith, deleteTransactionWith, updateTransactionWith, type TransactionRow } from "../services/transactions.js";
 import { createTransferWith, type TransferRow } from "../services/transfers.js";
-import type { Draft } from "../telegram/parser.js";
-import type { PendingPayload, TxDeletePayload } from "../telegram/state.js";
+import type { Draft } from "./parser.js";
+import type { PendingPayload, TxDeletePayload } from "./pending.js";
 
 export type ExecResult =
   | { kind: "transaction"; transactions: TransactionRow[]; draft: Draft }

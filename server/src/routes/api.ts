@@ -17,7 +17,6 @@ import {
 import {
   createTransaction, deleteTransaction, listBills, listRecurrences, listTransactions, markPaid, updateRecurrence, updateTransaction,
 } from "../services/transactions.js";
-import { createLinkCode, unlinkTelegram } from "../telegram/linking.js";
 import { createTransfer, deleteTransfer, listTransfers } from "../services/transfers.js";
 import { wallet } from "../services/wallet.js";
 import { archiveBudget, budgetStatus, createBudget } from "../services/budgets.js";
@@ -164,15 +163,6 @@ export function apiRouter(ctx: AppContext) {
     res.setHeader("Content-Disposition", `attachment; filename="luna-finance_${from}_${to}.csv"`);
     res.send(csv);
   }));
-
-  // ---------------- Telegram (vinculação) ----------------
-  r.post("/telegram/link-code", rateLimit({ windowMs: 10 * 60000, max: 10, key: (req) => `lc:${req.user?.id}` }), h(async (req) =>
-    createLinkCode(db, req.user!, config.telegram.botUsername)));
-  r.delete("/telegram/link", h(async (req) => {
-    await unlinkTelegram(db, req.user!.id, "web");
-    return { ok: true };
-  }));
-  r.get("/telegram/status", h(async () => ({ configured: config.telegram.enabled, botUsername: config.telegram.botUsername || null })));
 
   // ---------------- Cartões e fatura da família ----------------
   r.get("/cards", h(async (req) => ({

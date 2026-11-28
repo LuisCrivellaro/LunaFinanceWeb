@@ -2243,7 +2243,7 @@
             "sender": []
           }
         ],
-        "description": "Usa o mesmo parser do bot do Telegram para sugerir a intenção estruturada. Opcional: o agente pode mandar a intenção direto para os rascunhos.",
+        "description": "Usa o parser determinístico do Luna (channels/parser.ts) para sugerir a intenção estruturada. Opcional: o agente pode mandar a intenção direto para os rascunhos.",
         "requestBody": {
           "required": true,
           "content": {

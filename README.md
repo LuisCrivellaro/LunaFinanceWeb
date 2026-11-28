@@ -1,6 +1,6 @@
 # Luna Finance
 
-Gestão financeira da família — pelo site e pelo Telegram, no mesmo banco de dados.
+Gestão financeira da família — pelo site e pelo WhatsApp (agente no OpenBot), no mesmo banco de dados.
 
 - **Painel** com saldo, receitas, despesas, resultado do mês, evolução do patrimônio, gastos por categoria, próximos pagamentos, contas atrasadas, metas e resumo por pessoa — alternando entre visão **individual** e **familiar**.
 - **Movimentações**: receitas e despesas, categorias personalizadas, fixas/variáveis, parcelamentos, recorrência mensal, vencimentos, filtros, pesquisa, edição e exclusão.
@@ -8,18 +8,16 @@ Gestão financeira da família — pelo site e pelo Telegram, no mesmo banco de 
 - **Transferências** entre contas próprias (não contam como receita/despesa).
 - **Metas** individuais e familiares, com contribuições, retiradas e progresso (fases da lua 🌒).
 - **Relatórios** mensais e anuais, por categoria e por responsável, com exportação **CSV** e **PDF** (impressão).
-- **Bot do Telegram**: menu com botões (💸 Gastei, 💰 Recebi, 📈 Economizei, 📊 Meu resumo, 🎯 Minhas metas, ⚙️ Configurações) e registro por linguagem natural (valor, data, categoria, conta e forma de pagamento) com resumo, edição e confirmação; consultas e relatórios; metas; pagamento de contas; avisos automáticos; IA opcional com ferramentas controladas. Guia: [`docs/TELEGRAM.md`](docs/TELEGRAM.md).
-- **WhatsApp via OpenBot** (opcional): um agente externo no OpenBot atende a família pelo WhatsApp e usa a API do Luna (consultas, lançamentos com confirmação, fatura, orçamentos e avisos). Configuração em **Configurações → Integrações**. Veja abaixo.
+- **WhatsApp via OpenBot**: um agente externo no OpenBot atende a família pelo WhatsApp e usa a API do Luna (consultas, lançamentos com confirmação, fatura, orçamentos e avisos). Configuração em **Configurações → Integrações**. Veja abaixo.
 
 ## Stack
 
 | Camada | Escolha | Por quê |
 |---|---|---|
-| Backend | Node 22 + Express 5 + TypeScript | simples, um processo só (API + webhook + agendador) |
+| Backend | Node 22 + Express 5 + TypeScript | simples, um processo só (API + agendador) |
 | Banco | PostgreSQL (`pg`) — ou PGlite em dev/testes | o mesmo SQL nos dois; sem instalar nada para desenvolver |
 | Frontend | React 19 + Vite + TanStack Query + Recharts | servido pelo próprio backend (mesma origem); visual em [`docs/DESIGN.md`](docs/DESIGN.md) |
 | Validação | Zod | toda entrada da API é validada no servidor |
-| IA (opcional) | Claude (Anthropic SDK) | só para interpretar frases difíceis do bot |
 
 Valores monetários são guardados em **centavos inteiros** (sem float). Datas de calendário seguem o fuso `America/Sao_Paulo`.
 
@@ -47,15 +45,15 @@ Para usar dados reais em vez da demonstração, apague `.data/` e veja **Primeir
 ## Produção
 
 1. **Banco Postgres gerenciado** (Neon, Supabase, Railway, RDS…) com backup automático habilitado. Copie a URL de conexão para `DATABASE_URL`.
-2. **Hospedagem** de um container Docker sempre ativo (Railway, Render, Fly.io, VPS). `Dockerfile` e `railway.json` prontos. Obrigatórias: `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (e `APP_URL=https://seu-dominio` fora do Railway/Render). Passo a passo: [`docs/TELEGRAM.md` §4.2](docs/TELEGRAM.md#passo-a-passo).
-   - Se o plano da hospedagem "dormir" quando não há acesso, as notificações não saem. Nesse caso defina `CRON_SECRET` e agende um cron externo: `POST https://seu-dominio/api/cron/run` com `Authorization: Bearer <CRON_SECRET>` a cada 15–30 min.
+2. **Hospedagem** de um container Docker sempre ativo (Railway, Render, Fly.io, VPS). `Dockerfile` e `railway.json` prontos. Obrigatórias: `DATABASE_URL` (e `APP_URL=https://seu-dominio` fora do Railway/Render). Veja `.env.example`.
+   - Se o plano da hospedagem "dormir" quando não há acesso, os avisos do WhatsApp não entram na fila. Nesse caso defina `CRON_SECRET` e agende um cron externo: `POST https://seu-dominio/api/cron/run` com `Authorization: Bearer <CRON_SECRET>` a cada 15–30 min.
 3. As migrações rodam sozinhas ao iniciar (`npm run db:migrate` também funciona).
 4. **Primeiro acesso da família**: copie `family.example.json` para `family.json` (fora do git), coloque os e-mails reais e rode, com o `.env` de produção:
    ```bash
    npm run family:setup -- --file family.json
    ```
    Saem 4 links de uso único (válidos por 72h). Mande cada link **só** para a pessoa certa; ela define a própria senha.
-5. **Telegram**: siga [`docs/TELEGRAM.md`](docs/TELEGRAM.md).
+5. **WhatsApp**: siga [`integrations/openbot/SETUP.md`](integrations/openbot/SETUP.md).
 
 ## Integração OpenBot/WhatsApp
 
@@ -83,8 +81,6 @@ Instruções do agente: [`AGENT_INSTRUCTIONS.md`](integrations/openbot/AGENT_INS
 | `npm run backup [-- --out arquivo.json]` | backup lógico completo (JSON, permissão 600) |
 | `npm run restore -- --file x.json --confirm` | restaura em um banco **vazio** |
 | `npm run db:migrate` / `npm run db:rollback -- --confirm` | aplica migrações / reverte a última (faça backup antes) |
-| `npm run telegram:set-webhook` / `:webhook-info` / `:delete-webhook` | gerencia o webhook |
-| `npm run telegram:poll` | bot local sem domínio público (só desenvolvimento) |
 | `npm run openbot:openapi` | regenera `integrations/openbot/openapi.json` (um teste garante a sincronia) |
 
 ## Segurança e privacidade
@@ -95,7 +91,6 @@ Resumo — detalhes em [`docs/SEGURANCA.md`](docs/SEGURANCA.md):
 - Em produção a pessoa continua conectada: a sessão (30 dias) se renova a cada uso. Em desenvolvimento/testes, o login dura só até fechar o navegador (`REMEMBER_LOGIN`).
 - **Toda permissão é verificada no backend.** Cada pessoa só altera os próprios lançamentos. O que ela vê dos outros é configurável: `full` (tudo), `summary` (só totais) ou `none`.
 - O papel interno de quem gerencia o sistema **nunca** é enviado à interface como texto, selo ou rótulo, e não dá acesso extra a dados financeiros.
-- Telegram: webhook autenticado por segredo, vínculo por código temporário de uso único, deduplicação de updates, confirmação obrigatória antes de gravar.
 - WhatsApp/OpenBot: credencial revogável com escopos (só o hash no banco), vínculo do número por código de uso único, sessão por pessoa com PIN conferida contra o remetente a cada chamada, `Idempotency-Key` obrigatório e confirmação antes de gravar.
 - Log de auditoria das ações sensíveis; exclusão lógica de lançamentos; backup/restauração.
 
@@ -107,11 +102,11 @@ server/src
   db/                             driver (pg | PGlite) e migrações versionadas
   services/                       regras de negócio: access (permissões), auth, transactions, goals, insights…
   routes/api.ts                   API do site
-  telegram/                       bot, vinculação, interpretador pt-BR, IA opcional
+  channels/                       interpretador pt-BR, consultas e rascunhos com confirmação (usados pelo WhatsApp)
   integrations/openbot/           API do OpenBot: identidade (credencial, vínculo, PIN), operações, OpenAPI
   notifications/jobs.ts           avisos e agendador
   scripts/                        família, backup/restore, webhook, demo
-server/test                       testes (unidades, permissões, finanças, Telegram)
+server/test                       testes (unidades, permissões, finanças, OpenBot/WhatsApp)
 web/src                           React (páginas, componentes, design system em styles.css)
 e2e/smoke.mjs                     teste no navegador
 integrations/openbot/             guia de setup, instruções do agente, ferramentas e openapi.json

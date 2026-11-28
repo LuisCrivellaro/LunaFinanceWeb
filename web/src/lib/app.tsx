@@ -131,7 +131,7 @@ export function useInvalidateFinance() {
 const FINANCE_KEYS = ["dashboard", "wallet", "transactions", "bills", "accounts", "reports", "goals", "recurrences", "cards", "budgets"];
 
 /**
- * Lançamentos externos (WhatsApp/Telegram): consulta um marcador leve a cada
+ * Lançamentos externos (WhatsApp): consulta um marcador leve a cada
  * 20 s com a aba visível e, se mudou, invalida as consultas financeiras.
  */
 export function useLiveSync() {

@@ -1,7 +1,7 @@
 /**
  * Operações de escrita pelo WhatsApp (OpenBot). Toda escrita vira um RASCUNHO
- * persistente, versionado e com validade (o mesmo mecanismo do Telegram, no
- * canal "whatsapp"). A gravação só acontece na confirmação atômica.
+ * persistente, versionado e com validade (channels/pending.ts, canal
+ * "whatsapp"). A gravação só acontece na confirmação atômica.
  *
  * O OpenBot entrega a intenção estruturada; o backend valida, completa com o
  * parser determinístico (sem IA) a partir do texto original e NUNCA inventa:
@@ -19,11 +19,11 @@ import { getCardSettings, invoiceCycle, invoiceMonthFor, invoiceSummary, memberC
 import { listCategories } from "../../services/categories.js";
 import { getTransactions, PAYMENT_LABELS, PAYMENT_METHODS, splitInstallments, TX_SELECT, type TransactionRow } from "../../services/transactions.js";
 import { executePending, type ExecResult } from "../../channels/execute.js";
-import { findPossibleDuplicate } from "../../telegram/data.js";
-import { matchCategory, normalize, parseEntry, type CategoryLite, type Draft } from "../../telegram/parser.js";
+import { findPossibleDuplicate } from "../../channels/data.js";
+import { matchCategory, normalize, parseEntry, type CategoryLite, type Draft } from "../../channels/parser.js";
 import {
   cancelPending, confirmPending, createPending, findPendingByRef, getPending, pendingProblem, PENDING_TTL_MIN, type Pending, type PendingPayload,
-} from "../../telegram/state.js";
+} from "../../channels/pending.js";
 import { addMonths } from "../../lib/clock.js";
 import { formatBRL } from "../../lib/money.js";
 import type { IntegrationSettings } from "./identity.js";
@@ -176,7 +176,7 @@ async function newDraft(db: Db, user: AuthUser, payload: PendingPayload, externa
     if (existing) return { pending: existing, replay: true };
   }
   try {
-    return { pending: await createPending(db, user.id, 0, payload, { channel: CHANNEL, externalRef }), replay: false };
+    return { pending: await createPending(db, user.id, payload, { channel: CHANNEL, externalRef }), replay: false };
   } catch (err) {
     // corrida entre duas entregas da mesma mensagem: devolve o que venceu
     if ((err as { code?: string }).code === "23505" && externalRef) {

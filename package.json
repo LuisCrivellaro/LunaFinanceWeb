@@ -2,7 +2,7 @@
   "name": "luna-finance",
   "version": "1.0.0",
   "private": true,
-  "description": "Luna Finance — gestão financeira familiar (web + bot do Telegram)",
+  "description": "Luna Finance — gestão financeira familiar (web + WhatsApp via OpenBot)",
   "type": "module",
   "engines": {
     "node": ">=20.11"
@@ -22,20 +22,15 @@
     "db:rollback": "tsx server/src/scripts/rollback.ts",
     "family:setup": "tsx server/src/scripts/setup-family.ts",
     "family:reset-link": "tsx server/src/scripts/reset-link.ts",
-    "telegram:set-webhook": "tsx server/src/scripts/telegram-webhook.ts set",
-    "telegram:webhook-info": "tsx server/src/scripts/telegram-webhook.ts info",
-    "telegram:delete-webhook": "tsx server/src/scripts/telegram-webhook.ts delete",
     "backup": "tsx server/src/scripts/backup.ts",
     "restore": "tsx server/src/scripts/restore.ts",
     "demo:seed": "tsx server/src/scripts/demo-seed.ts",
     "demo:local": "node scripts/demo-local.mjs",
-    "telegram:poll": "tsx server/src/scripts/telegram-poll.ts",
     "e2e": "node e2e/smoke.mjs",
     "fonts": "node web/scripts/fetch-fonts.mjs",
     "openbot:openapi": "tsx server/src/scripts/openbot-openapi.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.8.0",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "helmet": "^8.3.0",

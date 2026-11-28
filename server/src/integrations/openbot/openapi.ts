@@ -263,7 +263,7 @@ export function buildOpenApi() {
       "/interpret": {
         post: {
           operationId: "interpret", summary: "Interpretar uma frase (sem gravar, sem IA)", tags: ["Consultas"], security: member,
-          description: "Usa o mesmo parser do bot do Telegram para sugerir a intenção estruturada. Opcional: o agente pode mandar a intenção direto para os rascunhos.",
+          description: "Usa o parser determinístico do Luna (channels/parser.ts) para sugerir a intenção estruturada. Opcional: o agente pode mandar a intenção direto para os rascunhos.",
           requestBody: { required: true, content: json({ type: "object", required: ["text"], properties: { text: { type: "string", maxLength: 500 } } }, { text: "Comprei um celular de 3.600 em 12 vezes no cartão" }) },
           responses: { "200": { description: "Sugestão", content: json({ type: "object" }) }, ...COMMON_ERRORS },
         },

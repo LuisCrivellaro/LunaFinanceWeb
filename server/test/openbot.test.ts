@@ -13,7 +13,6 @@ import { enqueueChannelNotifications } from "../src/notifications/queue.js";
 import type { AuthUser } from "../src/services/access.js";
 import { getAuthUser } from "../src/services/auth.js";
 import { updateCardSettings } from "../src/services/cards.js";
-import { createPending } from "../src/telegram/state.js";
 import { PASSWORD, setupTestApp, type FamilyKey, type TestApp } from "./helpers.js";
 
 const BASE = "/api/integrations/openbot/v1";
@@ -275,9 +274,13 @@ describe("permissões e isolamento", () => {
     expect((await post(`/drafts/${r.body.draft.id}/confirm`, "lipe", { version: 1 })).status).toBe(404);
   });
 
-  it("rascunho do Telegram não é confirmado pelo WhatsApp", async () => {
-    const p = await createPending(t.db, t.ids.lipe, 999, { kind: "tx_delete", del: { txId: 1, description: "x", amountCents: 1, date: "2026-11-01", kind: "expense" } });
-    expect((await post(`/drafts/${p.id}/confirm`, "lipe", { version: 1 })).status).toBe(404);
+  it("rascunho antigo de outro canal (Telegram, removido) não é confirmado pelo WhatsApp", async () => {
+    await t.db.query(
+      `INSERT INTO telegram_pending_actions (id, user_id, chat_id, payload, kind, expires_at, channel)
+       VALUES ('legadoTelegram1', $1, 999, $2, 'tx_delete', now() + interval '10 minutes', 'telegram')`,
+      [t.ids.lipe, JSON.stringify({ kind: "tx_delete", del: { txId: 1, description: "x", amountCents: 1, date: "2026-11-01", kind: "expense" } })],
+    );
+    expect((await post("/drafts/legadoTelegram1/confirm", "lipe", { version: 1 })).status).toBe(404);
   });
 
   it("acesso 'summary': totais da família sim, lançamentos alheios não", async () => {
@@ -341,7 +344,7 @@ describe("consultas", () => {
     expect((await call("get", "/catalog", { who: "lipe" })).body.categories.length).toBeGreaterThan(0);
   });
 
-  it("interpret usa o parser do Telegram e não grava", async () => {
+  it("interpret usa o parser determinístico e não grava", async () => {
     const before = await txCount();
     const r = await call("post", "/interpret", { who: "lipe", body: { text: "Comprei um celular de 3.600 em 12 vezes" } });
     expect(r.body.type).toBe("transaction");

@@ -26,15 +26,12 @@ export interface PublicMember {
   id: number;
   name: string;
   color: string;
-  telegramLinked: boolean;
 }
 
 export async function listMembers(q: Queryable): Promise<PublicMember[]> {
   // Ordem alfabética: nenhuma posição de destaque.
   const { rows } = await q.query<PublicMember>(
-    `SELECT u.id, u.name, u.color, (t.user_id IS NOT NULL) AS "telegramLinked"
-       FROM users u LEFT JOIN telegram_links t ON t.user_id = u.id
-      WHERE u.active ORDER BY lower(u.name)`,
+    `SELECT u.id, u.name, u.color FROM users u WHERE u.active ORDER BY lower(u.name)`,
   );
   return rows;
 }
@@ -45,9 +42,8 @@ export async function getProfile(q: Queryable, user: AuthUser) {
             u.notify_due_days AS "notifyDueDays", u.notify_overdue AS "notifyOverdue",
             u.notify_daily AS "notifyDaily", u.notify_weekly AS "notifyWeekly",
             u.notify_goals AS "notifyGoals", u.notify_anomaly AS "notifyAnomaly",
-            u.card_last4 AS "cardLast4",
-            t.username AS "telegramUsername", t.linked_at AS "telegramLinkedAt"
-       FROM users u LEFT JOIN telegram_links t ON t.user_id = u.id WHERE u.id = $1`,
+            u.card_last4 AS "cardLast4"
+       FROM users u WHERE u.id = $1`,
     [user.id],
   );
   return {
@@ -103,9 +99,9 @@ export async function listMembersForManagement(q: Queryable, actor: AuthUser) {
   // Mesmo aqui, nenhum campo `role` é devolvido.
   const { rows } = await q.query(
     `SELECT u.id, u.name, u.email, u.color, u.family_access AS "familyAccess", u.active, u.card_last4 AS "cardLast4",
-            (u.password_hash IS NOT NULL) AS "hasPassword", (t.user_id IS NOT NULL) AS "telegramLinked",
+            (u.password_hash IS NOT NULL) AS "hasPassword", (w.user_id IS NOT NULL) AS "whatsappLinked",
             (SELECT max(last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS "lastSeenAt"
-       FROM users u LEFT JOIN telegram_links t ON t.user_id = u.id ORDER BY lower(u.name)`,
+       FROM users u LEFT JOIN whatsapp_links w ON w.user_id = u.id ORDER BY lower(u.name)`,
   );
   return rows;
 }
@@ -152,7 +148,6 @@ export async function updateMemberAccess(db: Db, actor: AuthUser, memberId: numb
       await q.query("UPDATE users SET active = $2, updated_at = now() WHERE id = $1", [memberId, Boolean(body.active)]);
       if (!body.active) {
         await revokeAllSessions(q, memberId, actor.id);
-        await q.query("DELETE FROM telegram_links WHERE user_id = $1", [memberId]);
       }
     }
     await audit(q, { userId: actor.id, action: "member.update_access", entity: "user", entityId: memberId, details: body });

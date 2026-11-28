@@ -1,15 +1,10 @@
 import type { Config } from "./config.js";
 import type { Db } from "./db/index.js";
-import type { TelegramApi } from "./telegram/api.js";
-import type { Assistant } from "./telegram/assistant.js";
 
 /** Dependências compartilhadas, injetadas (facilita testes com fakes). */
 export interface AppContext {
   db: Db;
   config: Config;
-  telegram: TelegramApi | null;
-  /** Assistente com IA (opcional). */
-  ai: Assistant | null;
   log: Logger;
 }
 
