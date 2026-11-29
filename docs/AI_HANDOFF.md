@@ -101,8 +101,8 @@ os commits a partir de 539a8f2 ainda não estão na `main`.
 1. Confirmar com o usuário que o orquestrador agora repassa à Luna: lançamento aparece no site com ícone do
    WhatsApp e `source='whatsapp'`; resposta no formato de `AGENT_INSTRUCTIONS.md` → "Como responder".
 2. Rodar os cenários 📱 de `TEST_CASES.md` (checklist no prompt `docs/prompts/continuar-projeto.md`).
-3. `iniciar-luna.cmd` / `demo:local` apaga `.data` a cada início: credencial, vínculo e PIN somem e a chave no
-   OpenBot deixa de valer. Oferecer um modo que mantém o banco.
+3. ✅ (29/11) `iniciar-luna.cmd` / `demo:local` agora MANTÉM o banco (credencial, vínculos e PINs continuam);
+   só cria a demo se `.data/luna` não existir. Recomeçar do zero: `npm run demo:reset` ou `iniciar-luna.cmd reset`.
 4. Registrar os resultados em `TEST_CASES.md` e corrigir o que falhar.
 5. Novo PR para a `main` — **só quando o usuário pedir**.
 6. (Opcional) Avisos pelo WhatsApp (rotina no OpenBot); logo ≤ 32 px e no PDF de relatórios; Fase 2.
@@ -112,7 +112,7 @@ os commits a partir de 539a8f2 ainda não estão na `main`.
 - Shell: heredocs grandes com aspas falham no Git Bash; grave scripts de edição em arquivo e rode com python.
 - `playwright` não está no package.json nem global nesta máquina; o e2e roda com o pacote do cache do npx:
   `NODE_PATH=<npm-cache>/_npx/<hash>/node_modules` (navegadores já em `%LOCALAPPDATA%/ms-playwright`).
-- `npm run demo:local` usa portas fixas (3000/5173) e recria `.data/luna`; com outro `npm run dev` aberto ele recusa.
+- `npm run demo:local` usa portas fixas (3000/5173) e mantém `.data/luna` (`demo:reset` recria); com outro `npm run dev` aberto ele recusa.
 
 ## Próxima ação exata
 Perguntar ao usuário o resultado de "gastei 85 reais no restaurante" depois de aplicar os textos do orquestrador.

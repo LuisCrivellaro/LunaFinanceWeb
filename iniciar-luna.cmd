@@ -11,6 +11,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-call npm run demo:local
+if /i "%~1"=="reset" (call npm run demo:reset) else (call npm run demo:local)
 echo.
 pause
