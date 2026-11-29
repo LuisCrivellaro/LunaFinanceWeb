@@ -94,6 +94,12 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   Diagnóstico no PC do usuário (só leitura): agentes em `%APPDATA%/OpenBot/openbot.db`
   (`projection_agents.agent_json`), pastas em `~/OpenBot/Agents/<id>/` (AGENTS.md = instruções).
 
+- 29/11: **formatação das respostas no servidor.** O usuário relatou que o WhatsApp não vinha no formato
+  combinado (a IA do OpenBot montava o texto livremente). Agora `/drafts/*`, `confirm` e `cancel` devolvem
+  `whatsappText` (gerado por `server/src/integrations/openbot/whatsapp-text.ts`, testado em `openbot.test.ts`)
+  e as instruções mandam repassar exatamente esse texto. Consultas (/summary etc.) ainda são formatadas pelo
+  agente — próximo passo, se o usuário quiser. O usuário precisa colar o `AGENT_INSTRUCTIONS.md` novo no agente Luna.
+
 ## Pendente (próximas etapas, nesta ordem)
 Decisão do usuário (28/11/2026): **só teste local por enquanto; Fase 2 (Railway, dados reais) fica para depois.**
 O PR #2 (`feat/openbot-whatsapp` → `main`) já foi mergeado em 28/11 às 14:35, com o commit WIP do Telegram;

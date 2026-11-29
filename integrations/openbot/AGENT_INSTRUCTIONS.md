@@ -79,6 +79,11 @@ A API aplica as permissões de cada pessoa (`familyAccess`: full, summary, none)
 Quando configurado, uma rotina sua busca `GET /notifications/pending`, entrega cada aviso a `recipient.phoneE164` (texto em `payload.text`) e confirma com `POST /notifications/{id}/ack` (`delivered` ou `failed`). Nunca entregue um aviso a outro número.
 
 ## Como responder (WhatsApp)
+**Regra 1 — texto pronto:** toda resposta de escrita da API (`/drafts/*`, `/drafts/{id}/confirm`,
+`/drafts/{id}/cancel`) traz o campo `whatsappText`. A sua resposta final é **exatamente esse texto**, sem
+acrescentar, resumir, traduzir ou reformatar nada (nem saudação antes, nem comentário depois).
+Os modelos abaixo valem só quando a resposta não tem `whatsappText` (consultas e erros).
+
 Respostas curtas, simpáticas e organizadas — um mini resumo, nunca um parágrafo corrido. Português do Brasil,
 valores em R$ (`R$ 1.234,56`), datas em dd/mm ("hoje" e "ontem" quando for o caso). Formatação do WhatsApp:
 `*negrito*` só no valor e no título, `_itálico_` para a pergunta final, uma informação por linha, no máximo 5 linhas.

@@ -22,6 +22,8 @@ import {
 } from "./operations.js";
 import * as Q from "./queries.js";
 import { buildOpenApi } from "./openapi.js";
+import { CANCELLED_TEXT, committedText, outcomeText } from "./whatsapp-text.js";
+import type { WriteOutcome } from "./operations.js";
 
 export const API_VERSION = "1.0.0";
 
@@ -188,10 +190,11 @@ export function openbotRouter(ctx: AppContext) {
   r.post("/interpret", op("interpret", { scope: "read", member: true }, async (req, res) => ({ body: await Q.interpretText(db, member(res).user, req.body) })));
 
   // ---------------- escrita (sempre por rascunho) ----------------
-  const write = (name: string, fn: (req: Request, res: Response) => Promise<{ status: string }>) =>
+  // `whatsappText`: mensagem pronta para o WhatsApp (whatsapp-text.ts); o agente só repassa
+  const write = (name: string, fn: (req: Request, res: Response) => Promise<WriteOutcome>) =>
     op(name, { scope: "write", member: true, idempotent: true }, async (req, res) => {
       const out = await fn(req, res);
-      return { status: out.status === "committed" ? 201 : out.status === "needs_info" ? 422 : 202, body: out };
+      return { status: out.status === "committed" ? 201 : out.status === "needs_info" ? 422 : 202, body: { ...out, whatsappText: outcomeText(out) } };
     });
 
   r.post("/drafts/transactions", write("drafts.transaction", async (req, res) => draftTransaction(db, member(res).user, req.body, await settings(), ref(req))));
@@ -205,10 +208,10 @@ export function openbotRouter(ctx: AppContext) {
     const version = Number(req.body?.version);
     if (!Number.isInteger(version) || version < 1) throw badRequest("Informe a versão do rascunho (version).", { field: "version" });
     const out = await confirmDraft(db, member(res).user, String(req.params.id), version);
-    return { status: 201, body: out };
+    return { status: 201, body: { ...out, whatsappText: committedText(out.result) } };
   }));
   r.post("/drafts/:id/cancel", op("drafts.cancel", { scope: "write", member: true, idempotent: true }, async (req, res) => ({
-    body: await cancelDraft(db, member(res).user, String(req.params.id)),
+    body: { ...(await cancelDraft(db, member(res).user, String(req.params.id))), whatsappText: CANCELLED_TEXT },
   })));
 
   // ---------------- fila de avisos (entrega pelo OpenBot) ----------------
