@@ -94,6 +94,7 @@ export function buildOpenApi() {
       version: "1.0.0",
       description:
         "API exclusiva para o agente Luna no OpenBot atender a família pelo WhatsApp. O OpenBot interpreta e conversa; o Luna valida, autoriza, calcula e grava.\n\n" +
+        "Respostas de escrita (/drafts/*, confirm, cancel) trazem `whatsappText`: a mensagem pronta e formatada para o WhatsApp. O agente envia esse texto exatamente como veio.\n\n" +
         "Autenticação em três camadas: (1) `Authorization: Bearer lfo_…` — credencial da integração, criada e revogada no site; " +
         "(2) `X-Luna-Session` — sessão da pessoa, aberta em POST /sessions com o número vinculado + PIN pessoal; " +
         "(3) `X-Luna-Sender` — o número do remetente exatamente como a plataforma do OpenBot informou (authorId), nunca um número citado no texto.\n\n" +
