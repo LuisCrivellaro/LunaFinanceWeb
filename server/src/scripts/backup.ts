@@ -6,30 +6,21 @@
  */
 import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname } from "node:path";
+import { createBackup } from "../db/backup.js";
 import { arg, withContext } from "./_cli.js";
-
-export const BACKUP_TABLES = [
-  "users", "accounts", "categories", "recurrences", "transactions", "transfers", "goals", "goal_contributions",
-  "telegram_links", "notification_log", "audit_log",
-];
 
 const stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "");
 const out = arg("out") ?? `backups/luna-${stamp}.json`;
 
 await withContext(async (ctx) => {
-  const data: Record<string, unknown[]> = {};
-  for (const t of BACKUP_TABLES) {
-    const { rows } = await ctx.db.query(`SELECT * FROM ${t} ORDER BY 1`);
-    data[t] = rows;
-  }
-  const { rows: mig } = await ctx.db.query<{ id: number }>("SELECT max(id) AS id FROM schema_migrations");
+  const backup = await createBackup(ctx.db);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ app: "luna-finance", version: 1, schema: mig[0].id, createdAt: new Date().toISOString(), data }));
+  writeFileSync(out, JSON.stringify(backup));
   try {
     chmodSync(out, 0o600);
   } catch {
     /* Windows */
   }
-  const counts = Object.entries(data).map(([k, v]) => `${k}: ${v.length}`).join(", ");
+  const counts = Object.entries(backup.data).map(([k, v]) => `${k}: ${v.length}`).join(", ");
   console.log(`Backup salvo em ${out}\n${counts}`);
 });

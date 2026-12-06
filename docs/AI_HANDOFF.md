@@ -100,6 +100,20 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   e as instruções mandam repassar exatamente esse texto. Consultas (/summary etc.) ainda são formatadas pelo
   agente — próximo passo, se o usuário quiser. O usuário precisa colar o `AGENT_INSTRUCTIONS.md` novo no agente Luna.
 
+- 06/12: **auditoria de produção (site com dados reais, sem OpenBot)** — guia novo `docs/PRODUCAO.md`.
+  Validado com o build de produção (igual ao Dockerfile: build + `npm prune --omit=dev`) e **Postgres 16 real**
+  (antes só PGlite): migrações 1–5, `/healthz`, `family:setup` + `definir-senha` das 4 pessoas no navegador,
+  link de uso único recusado na 2ª vez, nenhuma tela com ADM, `e2e` **23/23** com Postgres, isolamento
+  (Luciana editar/excluir do João = 403), CSRF sem `x-luna-client` = 403, 6ª senha errada = 429,
+  nenhuma resposta da API com `role`, CSP/HSTS ok, `trust proxy` = 1, OpenBot desligado por padrão (401 sem
+  chave), `npm audit --omit=dev` = 0.
+  **Bug corrigido:** o backup ignorava `budgets`, `card_settings`, `card_invoice_payments`, `whatsapp_links`,
+  `integration_*` (restaurar perdia faturas pagas e orçamentos) e a restauração quebraria a lista `scopes`
+  (TEXT[]). Lógica movida para `server/src/db/backup.ts` (`BACKUP_TABLES`/`EPHEMERAL_TABLES`), testes em
+  `server/test/backup.test.ts` (toda tabela precisa estar classificada; ida e volta; backup antigo; banco não
+  vazio). **Trava nova:** `family:setup` e `family:reset-link` recusam banco remoto com `APP_URL` local
+  (links sairiam como localhost).
+
 ## Pendente (próximas etapas, nesta ordem)
 Decisão do usuário (28/11/2026): **só teste local por enquanto; Fase 2 (Railway, dados reais) fica para depois.**
 O PR #2 (`feat/openbot-whatsapp` → `main`) já foi mergeado em 28/11 às 14:35, com o commit WIP do Telegram;
