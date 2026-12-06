@@ -37,10 +37,10 @@ Luna (`/api/integrations/openbot/v1`).
   início** — a credencial do OpenBot, o vínculo do meu número e o PIN somem.
 - Verificação completa:
   - `npm run typecheck`
-  - `npx vitest run --no-file-parallelism` (esperado **132/132**; se um worker cair com 0xC0000409, rode de
+  - `npx vitest run --no-file-parallelism` (esperado **148/148**; se um worker cair com 0xC0000409, rode de
     novo — é o PGlite no Windows)
   - `npm run build`
-  - e2e: servidor + `BASE_URL=... npm run e2e` (esperado **23/23**). O `playwright` não está instalado no
+  - e2e: servidor + `BASE_URL=... npm run e2e` (esperado **31/31**). O `playwright` não está instalado no
     projeto; veja "Problemas conhecidos" no `AI_HANDOFF.md`.
 
 ## Onde paramos (28/11/2026)

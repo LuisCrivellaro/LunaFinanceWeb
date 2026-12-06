@@ -7,6 +7,7 @@ import { ApiError } from "./lib/api";
 import { AppProvider, useMe } from "./lib/app";
 import { Layout } from "./components/Layout";
 import { LoginPage, SetPasswordPage } from "./pages/Auth";
+import { initPwa } from "./lib/pwa";
 const DashboardPage = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.DashboardPage })));
 const TransactionsPage = lazy(() => import("./pages/Transactions").then((m) => ({ default: m.TransactionsPage })));
 const BillsPage = lazy(() => import("./pages/Bills").then((m) => ({ default: m.BillsPage })));
@@ -37,6 +38,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (error || !data) return <Navigate to="/entrar" replace state={{ from: loc.pathname }} />;
   return <>{children}</>;
 }
+
+initPwa();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

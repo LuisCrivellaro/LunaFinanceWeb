@@ -114,6 +114,18 @@ Branch: `feat/openbot-whatsapp` (criada de `feat/cartoes-da-familia`, PR #1, por
   vazio). **Trava nova:** `family:setup` e `family:reset-link` recusam banco remoto com `APP_URL` local
   (links sairiam como localhost).
 
+- 06/12: **app no celular (PWA)** — o site instala como app (ícone na tela inicial, tela cheia), sem loja.
+  `web/public/manifest.webmanifest` (ícones 192/512 normal + maskable em `web/public/brand/icon-*.png`,
+  atalhos `/?nova=despesa`, `/?nova=receita`, `/movimentacoes`), `web/public/sw.js` (cache só de `/assets`,
+  `/brand`, `/fonts` e `/offline.html`; **nunca** intercepta `/api` nem `/healthz`; páginas sempre da rede →
+  atualização aparece na hora; sem internet → `offline.html`), `web/src/lib/pwa.ts` (registra o SW só no build
+  de produção; botão "Instalar app"), seção **Configurações → Instalar no celular** (passos do iPhone/Android),
+  `theme-color` acompanha o tema, servidor manda `no-cache` em `sw.js`/manifesto/offline. Mudou `sw.js`?
+  Troque `VERSION` lá dentro. Testes: `server/test/pwa.test.ts` (roda o SW simulado: /api nunca passa por ele)
+  + 8 verificações novas no e2e (SW ativo, atalho, cache sem /api, tela offline). Chrome:
+  `Page.getInstallabilityErrors` = nenhum erro. Futuro app de loja: empacotar este mesmo site (TWA no Android /
+  Capacitor) sem reescrever.
+
 ## Pendente (próximas etapas, nesta ordem)
 Decisão do usuário (28/11/2026): **só teste local por enquanto; Fase 2 (Railway, dados reais) fica para depois.**
 O PR #2 (`feat/openbot-whatsapp` → `main`) já foi mergeado em 28/11 às 14:35, com o commit WIP do Telegram;

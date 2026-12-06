@@ -59,6 +59,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     else document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
+  // barra do celular (app instalado / navegador) acompanha o tema
+  const isDark = theme === "dark" || (theme === "system" && systemDark);
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#0b0b0f" : "#f5f4f8");
+  }, [isDark]);
+
   const toast = useCallback((text: string, tone: "ok" | "error" = "ok") => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text, tone }]);
@@ -72,7 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setThemeState(t);
         writeLocal("luna.theme", t);
       },
-      dark: theme === "dark" || (theme === "system" && systemDark),
+      dark: isDark,
       view,
       setView: (v) => {
         setViewState(v);
@@ -83,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openNewTransaction: (preset) => setNewTxPreset(preset ?? {}),
       closeNewTransaction: () => setNewTxPreset(null),
     }),
-    [theme, systemDark, view, toast, newTxPreset],
+    [theme, isDark, view, toast, newTxPreset],
   );
 
   return (

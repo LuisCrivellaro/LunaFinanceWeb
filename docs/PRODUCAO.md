@@ -5,7 +5,7 @@ o site funciona sozinho.
 
 Validado em 06/12/2026 com o build de produção (o mesmo do `Dockerfile`) e **Postgres 16 real**:
 servidor sobe e aplica as migrações, primeiro acesso das 4 pessoas, login, link de uso único,
-permissões entre pessoas, bloqueio após 5 senhas erradas, e2e 23/23, backup → restauração idênticos.
+permissões entre pessoas, bloqueio após 5 senhas erradas, e2e 23/23 (hoje 31/31, com o app de celular), backup → restauração idênticos.
 
 ---
 
@@ -61,12 +61,24 @@ cartão, faturas pagas e vínculos do WhatsApp. Um teste automático impede que 
 
 - [ ] `/healthz` responde `"ok":true`
 - [ ] As 4 pessoas criaram a senha e entram no site (no celular também)
+- [ ] Cada uma instalou o app no celular (seção 5) e ele abre em tela cheia
 - [ ] Um gasto de teste lançado por uma pessoa aparece só para ela (e no resumo da família, conforme a permissão)
 - [ ] Ninguém vê "ADM" ou "administrador" em nenhuma tela
 - [ ] `npm run backup` do seu PC gera o arquivo
 - [ ] Exclua os lançamentos de teste
 
-## 5. O que fica para depois
+## 5. App no celular
+
+O site já é um app instalável (não precisa de loja). Cada pessoa, no próprio celular:
+- **iPhone:** abrir o endereço no **Safari** → **Compartilhar** → **Adicionar à Tela de Início**.
+- **Android:** abrir no **Chrome** → menu **⋮** → **Instalar app**.
+
+O passo a passo também está em **Configurações → Instalar no celular** (no Android aparece um botão).
+Entra com a mesma senha; os dados continuam só no servidor (nada financeiro fica guardado no aparelho).
+Segurar o ícone mostra atalhos: *Nova despesa*, *Nova receita*, *Movimentações*.
+Só funciona com o endereço `https://` do Railway (o celular exige conexão segura).
+
+## 6. O que fica para depois
 
 - **WhatsApp (OpenBot):** deixe a integração **desligada** em Configurações → Integrações até o teste local
   passar (`integrations/openbot/SETUP.md`, Fase 2).
