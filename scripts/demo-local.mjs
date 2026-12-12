@@ -79,17 +79,27 @@ if (!existsSync(".env")) {
   copyFileSync(".env.example", ".env");
 }
 
-step("Apagando o banco local de demonstração (.data)");
-try {
-  rmSync(".data", { recursive: true, force: true });
-} catch (e) {
-  fail(`Não consegui apagar a pasta .data (${e.code ?? e.message}). Feche qualquer "npm run dev" aberto e tente de novo.`);
+// Por padrão MANTÉM o banco: credencial do OpenBot, vínculos e PINs continuam valendo.
+// Para recomeçar do zero: npm run demo:reset (ou iniciar-luna.cmd reset).
+const reset = process.argv.includes("--reset");
+const fresh = reset || !existsSync(".data/luna");
+if (reset) {
+  step("Apagando o banco local de demonstração (.data)");
+  try {
+    rmSync(".data", { recursive: true, force: true });
+  } catch (e) {
+    fail(`Não consegui apagar a pasta .data (${e.code ?? e.message}). Feche qualquer "npm run dev" aberto e tente de novo.`);
+  }
 }
 
-step("Criando as tabelas");
+step("Atualizando as tabelas");
 run("npm", ["run", "db:migrate"]);
-step("Criando a família de demonstração");
-run("npm", ["run", "demo:seed"]);
+if (fresh) {
+  step("Criando a família de demonstração");
+  run("npm", ["run", "demo:seed"]);
+} else {
+  step("Mantendo seus dados (chave do OpenBot, vínculos e PINs). Para recomeçar do zero: npm run demo:reset");
+}
 
 step("Subindo API (3000) e site (5173). Para parar: Ctrl+C");
 const dev = spawn("npm", ["run", "dev"], { stdio: "inherit", shell: true, env });

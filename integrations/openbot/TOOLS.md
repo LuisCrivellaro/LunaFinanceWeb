@@ -62,6 +62,7 @@ POST /drafts/{id}/confirm        Idempotency-Key: wa:5511987654321:3EB0C767D26B:
 | Cancelar | `POST /drafts/{id}/cancel` | `{}` |
 
 `status` possíveis: `pending_confirmation` (202), `committed` (201), `needs_info` (422 — pergunte o que está em `missing`).
+Toda resposta de escrita (inclusive `confirm` e `cancel`) traz `whatsappText`: a mensagem pronta para o WhatsApp. **Envie esse texto exatamente como veio.**
 
 ## Avisos
 | Chamada | Uso |

@@ -44,16 +44,15 @@ Para usar dados reais em vez da demonstração, apague `.data/` e veja **Primeir
 
 ## Produção
 
-1. **Banco Postgres gerenciado** (Neon, Supabase, Railway, RDS…) com backup automático habilitado. Copie a URL de conexão para `DATABASE_URL`.
-2. **Hospedagem** de um container Docker sempre ativo (Railway, Render, Fly.io, VPS). `Dockerfile` e `railway.json` prontos. Obrigatórias: `DATABASE_URL` (e `APP_URL=https://seu-dominio` fora do Railway/Render). Veja `.env.example`.
-   - Se o plano da hospedagem "dormir" quando não há acesso, os avisos do WhatsApp não entram na fila. Nesse caso defina `CRON_SECRET` e agende um cron externo: `POST https://seu-dominio/api/cron/run` com `Authorization: Bearer <CRON_SECRET>` a cada 15–30 min.
-3. As migrações rodam sozinhas ao iniciar (`npm run db:migrate` também funciona).
-4. **Primeiro acesso da família**: copie `family.example.json` para `family.json` (fora do git), coloque os e-mails reais e rode, com o `.env` de produção:
-   ```bash
-   npm run family:setup -- --file family.json
-   ```
-   Saem 4 links de uso único (válidos por 72h). Mande cada link **só** para a pessoa certa; ela define a própria senha.
-5. **WhatsApp**: siga [`integrations/openbot/SETUP.md`](integrations/openbot/SETUP.md).
+Passo a passo completo (Railway, primeiro acesso da família pelo PowerShell, backup, senha esquecida e
+conferência final): **[`docs/PRODUCAO.md`](docs/PRODUCAO.md)**. Resumo:
+
+1. Railway: projeto a partir do GitHub + **PostgreSQL**; única variável obrigatória `DATABASE_URL=${{Postgres.DATABASE_URL}}`
+   (fora do Railway/Render, também `APP_URL=https://seu-dominio`). `Dockerfile` e `railway.json` prontos; migrações rodam ao iniciar.
+2. Primeiro acesso, do seu PC: `DATABASE_URL` (URL pública do Postgres) + `APP_URL` (domínio do site) e
+   `npm run family:setup -- --file family.json`. Saem links de uso único (72 h), um por pessoa.
+3. Backup: `npm run backup` (inclui cartão, faturas, orçamentos e vínculos; um teste garante que nenhuma tabela fica de fora).
+4. WhatsApp é opcional: [`integrations/openbot/SETUP.md`](integrations/openbot/SETUP.md).
 
 ## Integração OpenBot/WhatsApp
 

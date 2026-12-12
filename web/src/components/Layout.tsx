@@ -135,7 +135,14 @@ export function Layout() {
   const lookup = useMemberLookup();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // atalhos do app instalado (segurar o ícone): /?nova=despesa ou /?nova=receita
+  useEffect(() => {
+    const nova = new URLSearchParams(search).get("nova");
+    if (nova !== "despesa" && nova !== "receita") return;
+    openNewTransaction({ kind: nova === "receita" ? "income" : "expense" });
+    navigate(pathname, { replace: true });
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const [collapsed, setCollapsed] = useState(readCollapsed);
   // contador discreto de contas atrasadas (só as próprias)
   const { data: bills } = useQuery({ queryKey: ["bills", "me", "badge"], queryFn: () => get<{ overdue: unknown[] }>("/bills?view=me"), staleTime: 60_000 });
