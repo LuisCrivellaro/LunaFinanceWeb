@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Archive, ArrowLeftRight, Bell, Bot, Copy, CreditCard, KeyRound, MessageCircle, PiggyBank, Plus, Tags, Trash2, UserRound, Users, Wallet, type LucideIcon,
+  Archive, ArrowLeftRight, Bell, Bot, Copy, CreditCard, KeyRound, MessageCircle, PiggyBank, Plus, Smartphone, Tags, Trash2, UserRound, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { del, get, patch, post } from "../lib/api";
 import { useAccounts, useApp, useCategories, useMe } from "../lib/app";
@@ -9,6 +9,7 @@ import { centsToInput, dateFull, firstName, memberColor, money, parseCents, toda
 import type { Me } from "../lib/types";
 import { Avatar, ICON_CHOICES, Icon, Modal, Skeleton, prefersReducedMotion } from "../components/ui";
 import { Section } from "../components/SettingsSection";
+import { isIos, isStandalone, useInstallPrompt } from "../lib/pwa";
 import { BudgetsSection, CardsSettingsSection, OpenBotSection, WhatsAppSection } from "./SettingsIntegrations";
 
 /** Campo do final do cartão (4 dígitos). Salva ao confirmar; vazio apaga. */
@@ -128,6 +129,48 @@ function SecuritySection() {
         {save.error && <div className="alert bad span-2" role="alert">{save.error.message}</div>}
         <div><button className="btn" disabled={!current || next.length < 10 || save.isPending}>Alterar senha</button></div>
       </form>
+    </Section>
+  );
+}
+
+function InstallAppSection() {
+  const { canInstall, justInstalled, install } = useInstallPrompt();
+  const { toast } = useApp();
+  let body;
+  if (isStandalone() || justInstalled) {
+    body = <p className="muted">O Luna já está instalado neste aparelho. Abra pelo ícone na tela inicial.</p>;
+  } else if (canInstall) {
+    body = (
+      <div>
+        <button className="btn btn-primary" onClick={async () => { if (await install()) toast("Pronto! O Luna está na tela inicial."); }}>
+          <Smartphone size={16} aria-hidden /> Instalar app
+        </button>
+      </div>
+    );
+  } else if (isIos()) {
+    body = (
+      <ol className="install-steps">
+        <li>Abra este site no <strong>Safari</strong>.</li>
+        <li>Toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li>
+        <li>Escolha <strong>Adicionar à Tela de Início</strong> e toque em <strong>Adicionar</strong>.</li>
+      </ol>
+    );
+  } else {
+    body = (
+      <ol className="install-steps">
+        <li>Abra este site no <strong>Chrome</strong> do celular.</li>
+        <li>Toque no menu <strong>⋮</strong> (canto de cima).</li>
+        <li>Escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
+      </ol>
+    );
+  }
+  return (
+    <Section
+      id="app"
+      title="Instalar no celular"
+      desc="O Luna vira um ícone na tela inicial e abre em tela cheia, como um app. Mesma senha e mesmos dados do site; nada fica guardado no aparelho."
+    >
+      {body}
     </Section>
   );
 }
@@ -479,6 +522,7 @@ export function SettingsPage() {
   const links: SectionLink[] = [
     { id: "perfil", label: "Perfil e aparência", icon: UserRound, group: "Você" },
     { id: "seguranca", label: "Senha", icon: KeyRound, group: "Você" },
+    { id: "app", label: "Instalar no celular", icon: Smartphone, group: "Você" },
     { id: "notificacoes", label: "Avisos", icon: Bell, group: "Integrações" },
     { id: "whatsapp", label: "Seu WhatsApp", icon: MessageCircle, group: "Integrações" },
     ...(manage ? [{ id: "openbot", label: "OpenBot", icon: Bot, group: "Integrações" }] : []),
@@ -519,6 +563,7 @@ export function SettingsPage() {
         <div className="stack settings-body">
           <ProfileSection me={me} />
           <SecuritySection />
+          <InstallAppSection />
           <NotificationsSection me={me} />
           <WhatsAppSection />
           {manage && <OpenBotSection />}

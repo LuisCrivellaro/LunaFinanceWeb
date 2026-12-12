@@ -1,10 +1,13 @@
 /** Gera um novo link de acesso (redefinir senha):  npm run family:reset-link -- --email pessoa@exemplo.com */
 import { createAccessLink } from "../services/auth.js";
 import { audit } from "../services/audit.js";
-import { arg, withContext } from "./_cli.js";
+import { loadConfig } from "../config.js";
+import { arg, assertPublicLinks, withContext } from "./_cli.js";
 
 const email = arg("email");
 if (!email) throw new Error("Use --email pessoa@exemplo.com");
+
+assertPublicLinks(loadConfig());
 
 await withContext(async (ctx) => {
   const { rows } = await ctx.db.query<{ id: number; name: string }>("SELECT id, name FROM users WHERE lower(email) = lower($1)", [email]);

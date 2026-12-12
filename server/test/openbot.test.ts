@@ -194,6 +194,29 @@ describe("registro de receitas e despesas", () => {
   });
 });
 
+describe("mensagem pronta para o WhatsApp (whatsappText)", () => {
+  it("rascunho → confirmação → lançado, no formato combinado", async () => {
+    const r = await post("/drafts/transactions", "joao", { kind: "expense", amountCents: 8500, description: "Restaurante", categoryName: "Alimentação fora", paymentMethod: "pix", originalText: "Gastei 85 reais no restaurante" });
+    expect(r.status).toBe(202);
+    expect(r.body.whatsappText).toBe(
+      "🍽️ *Restaurante* — *R$ 85,00*\n📅 Hoje (14/11) · Alimentação fora\n⚡ Pix · Conta principal\n_Confirma? Responda *sim* ou *não*._",
+    );
+    const c = await post(`/drafts/${r.body.draft.id}/confirm`, "joao", { version: r.body.draft.version });
+    expect(c.status).toBe(201);
+    expect(c.body.whatsappText).toBe("✅ *Lançado!* Restaurante — *R$ 85,00*\n📅 14/11 · Alimentação fora · ⚡ Pix");
+  });
+
+  it("parcelado mostra o plano; cancelar e falta de valor têm texto curto", async () => {
+    const r = await post("/drafts/transactions", "joao", { kind: "expense", amountCents: 360000, installments: 12, description: "Celular", categoryName: "Compras", paymentMethod: "credit_card" });
+    expect(r.body.whatsappText.split("\n").slice(0, 2)).toEqual(["🛍️ *Celular* — *R$ 3.600,00*", "🗓️ 12x de R$ 300,00 · 1ª em 14/11 · Compras"]);
+    const x = await post(`/drafts/${r.body.draft.id}/cancel`, "joao", {});
+    expect(x.body.whatsappText).toBe("👍 Tudo bem, não lancei nada.");
+    const n = await post("/drafts/transactions", "joao", { kind: "expense", description: "Padaria", originalText: "fui na padaria" });
+    expect(n.status).toBe(422);
+    expect(n.body.whatsappText).toBe("Quanto foi? 🙂");
+  });
+});
+
 describe("duplicidade, retentativas e concorrência", () => {
   it("mesma Idempotency-Key + mesmo corpo → mesma resposta, sem novo rascunho", async () => {
     const k = idem("retry");

@@ -89,7 +89,9 @@ export function createApp(ctx: AppContext) {
   const webDir = candidates.find((d) => existsSync(resolve(d, "index.html")) && existsSync(resolve(d, "assets")));
   if (webDir) {
     app.use(express.static(webDir, { index: false, maxAge: "1h", setHeaders: (res, path) => {
-      if (path.includes("/assets/")) res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      if (/[\\/]assets[\\/]/.test(path)) res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      // app instalado: o service worker, o manifesto e a página offline precisam se atualizar logo
+      else if (/[\\/](sw\.js|manifest\.webmanifest|offline\.html)$/.test(path)) res.setHeader("Cache-Control", "no-cache");
     } }));
     app.get(/^\/(?!api\/).*/, (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");

@@ -11,7 +11,8 @@
  */
 import { readFileSync } from "node:fs";
 import { createMember } from "../services/members.js";
-import { arg, withContext } from "./_cli.js";
+import { loadConfig } from "../config.js";
+import { arg, assertPublicLinks, withContext } from "./_cli.js";
 
 interface Entry {
   name: string;
@@ -23,6 +24,8 @@ interface Entry {
 const file = arg("file") ?? "family.json";
 const entries = JSON.parse(readFileSync(file, "utf8")) as Entry[];
 if (!Array.isArray(entries) || !entries.length) throw new Error(`${file} precisa ser uma lista de pessoas`);
+
+assertPublicLinks(loadConfig());
 
 await withContext(async (ctx) => {
   console.log("\nLinks de primeiro acesso (válidos por 72h, uso único):\n");

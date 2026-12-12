@@ -119,6 +119,40 @@ for (const email of [LIPE, "luciana@demo.luna"]) {
   await ctx.close();
 }
 
+// 4) App instalável (PWA): manifesto, service worker, atalho e tela sem internet
+{
+  const man = await fetch(`${BASE}/manifest.webmanifest`);
+  check(man.ok && /manifest\+json/.test(man.headers.get("content-type") ?? ""), `manifesto servido como JSON de app (${man.headers.get("content-type")})`);
+  const sw = await fetch(`${BASE}/sw.js`);
+  check(sw.ok && /no-cache/.test(sw.headers.get("cache-control") ?? ""), "sw.js sempre revalidado (no-cache)");
+  const { ctx, page, errors } = await login("luciana@demo.luna", { width: 390, height: 844 });
+  const controlled = await page
+    .waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 8000 })
+    .then(() => true, () => false);
+  if (!controlled) await page.reload(); // primeira visita: o SW assume na próxima navegação
+  const ready = await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  check(ready, "service worker registrado e ativo");
+  await page.goto(`${BASE}/?nova=despesa`);
+  const form = await page.locator(".modal").waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check(form, "atalho do ícone (?nova=despesa) abre a nova despesa");
+  check(!page.url().includes("nova="), "atalho limpa o endereço depois de abrir");
+  await page.goto(`${BASE}/movimentacoes`);
+  await page.waitForTimeout(800);
+  const cachedUrls = await page.evaluate(async () => {
+    const out = [];
+    for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(r.url);
+    return out;
+  });
+  check(cachedUrls.length > 0 && !cachedUrls.some((u) => u.includes("/api")), `cache só com arquivos do app, nada de /api (${cachedUrls.length} itens)`);
+  await ctx.setOffline(true);
+  await page.goto(`${BASE}/relatorios`).catch(() => {});
+  const offline = await page.getByRole("heading", { name: "Sem internet" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check(offline, "sem internet: aparece o aviso, sem dados guardados");
+  await ctx.setOffline(false);
+  check(errors.length === 0, `sem erros de JavaScript no app ${errors.join(" | ")}`);
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failures ? `\n${failures} falha(s)` : "\nTudo certo.");
 process.exit(failures ? 1 : 0);
